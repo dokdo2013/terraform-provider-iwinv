@@ -280,7 +280,7 @@ func (r *securityGroupRuleResource) Read(ctx context.Context, req resource.ReadR
 		direction = "egress"
 	}
 	// Only an import has no direction yet. Accepting the other resource type here
-	// would make the next plan delete and recreate the rule.
+	// would make the next apply reverse the live rule's direction.
 	if m.Direction.IsNull() && direction != r.direction() {
 		resp.Diagnostics.AddError("Security rule direction mismatch", "The imported rule is "+direction+". Import it as iwinv_security_group_"+direction+"_rule instead. Nothing was changed.")
 		return
