@@ -7,10 +7,12 @@ description: |-
 
 # iwinv_webhosting_products (Data Source)
 
-[English](../../data-sources/webhosting_products.md) · [개발용 설치](../../../design/ko/development.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_webhosting_products-data-source)
+[English](../../data-sources/webhosting_products.md) · [Provider 설정](../index.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_webhosting_products-data-source)
 
-서비스를 만들거나 인수하지 않고 상품을 조회합니다. 현재 개발 Provider 전용이며 Registry 릴리스는 없습니다.
+서비스를 만들거나 인수하지 않고 상품을 조회합니다.
 목록 포함이나 상품 상태가 생성 성공을 보장하지 않습니다. 상품과 서버 선택지를 직접 검토하세요.
+
+## 사용 예제
 
 ```hcl
 data "iwinv_webhosting_products" "shared" {
@@ -24,11 +26,20 @@ output "hosting_products" {
 전체 목록은 `type`을 생략합니다. 정확한 대문자 `SHARE` 또는 `SINGLE`만 지원하고 빈 문자열은 생략과 다릅니다.
 상품 이름으로 종류를 추측하지 않고 API 쿼리에 필터를 전달합니다.
 
-| 속성 | 타입 | 의미 |
+## 입력 인자
+
+| 인자 | 타입 | 의미 |
 | --- | --- | --- |
 | `type` | 선택 string | 정확한 API 필터. 생략/null은 노출된 전체 상품. |
+
+## 조회 속성
+
+| 속성 | 타입 | 의미 |
+| --- | --- | --- |
 | `ids` | 계산 list(string) | 문자열 사전순으로 정렬한 상품 ID. |
 | `products` | 계산 list(object) | `ids`와 같은 순서의 상품 메타데이터. |
+
+## 동작과 제약
 
 각 상품은 `id`, `name`, `status`, `type`, `php_versions`(정렬한 원문 라벨), `allow_custom_domain`,
 `enable_domain_folder`, `max_domain_count`, `domain_edit_interval_days`를 포함합니다. 건수와 일 단위 간격은 정수입니다.
@@ -41,7 +52,7 @@ output "hosting_products" {
 
 선택한 상품 ID로 [서버 선택지](webhosting_servers.md)를 확인하고 [호스팅 리소스](../resources/webhosting.md)에
 선택한 서버 ID를 설정하세요. [통합 예제](../../../examples/data-sources/iwinv_webhosting_catalogs/main.tf)는 조회만 합니다.
-T061은 잘못된 입력/빈 목록/오류의 합성 검증과 실환경 읽기 후 무변경 plan을 포함합니다.
+테스트는 잘못된 입력/빈 목록/오류의 합성 검증과 실환경 읽기 후 무변경 plan을 포함합니다.
 실제 생성 수명주기 검증 범위는 리소스 가이드의 상품/버전으로 제한됩니다.
 
 출처: [공식 상품 조회](https://iwinv-hosting.readme.io/reference/공유형단독형).

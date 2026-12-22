@@ -11,7 +11,7 @@ description: |-
 
 API에 보이는 존 목록을 조회합니다. 존을 관리하거나 서버를 생성하지 않습니다.
 
-개발 버전이며 Registry 릴리스는 아직 없습니다. [Provider 설정](../index.md)을 먼저 확인하세요.
+[Provider 설정](../index.md)을 먼저 확인하세요.
 
 ## 사용 예제
 

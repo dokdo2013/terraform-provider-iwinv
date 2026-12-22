@@ -9,7 +9,9 @@ description: |-
 
 [English](../../data-sources/block_storage_types.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_block_storage_types-data-source)
 
-스토리지를 생성하지 않고 디스크 타입 카탈로그를 읽습니다. 개발용 Provider이며 Registry 릴리스는 아직 없습니다.
+스토리지를 생성하지 않고 디스크 타입 카탈로그를 읽습니다.
+
+## 사용 예제
 
 ```hcl
 data "iwinv_block_storage_types" "all" {}
@@ -25,12 +27,20 @@ data "iwinv_block_storage_types" "ssd" {
 
 `types`는 디스크 타입의 사전 순서로 정렬한 계산 객체 목록입니다.
 
+## 입력 인자
+
+입력 인자가 없습니다.
+
+## 조회 속성
+
 | 속성 | 타입 | 의미 |
 | --- | --- | --- |
 | `type` | string | 정확한 API 디스크 타입. AWS 볼륨 타입과 임의로 대응하지 않습니다. |
 | `minimum_size_gb` | int64 | 문서상 GB 단위의 최소 용량. 이진 단위로 환산하지 않습니다. |
 | `maximum_size_gb` | int64 | 문서상 GB 단위의 최대 용량. resize 지원을 뜻하지 않습니다. |
 | `availability_zones` | nullable list(string) | 정확한 존 코드를 사전 순서로 정렬. null과 빈 목록을 구분합니다. |
+
+## 동작과 제약
 
 실측 카탈로그는 SSD 10–2000 GB와 null 존, SATA 10–20000 GB와 존 하나를 반환했습니다. null을 모든 존으로 해석하거나
 계정의 존 카탈로그로 채우지 않습니다. 존 코드의 밑줄·하이픈도 그대로 보존합니다. 공식 예시의 SATA 존은 실측과 달랐으므로
@@ -42,7 +52,7 @@ int64를 넘는 값, 누락/잘못된 존 목록, 빈/null/중복 존, 중복 �
 조회 전체를 실패시킵니다. 정상 성공 빈 배열은 빈 목록이며 HTTP 오류를 빈 결과로 바꾸지 않습니다. 원격 소유권·import는 없고
 임의 응답 필드는 제외합니다.
 
-T074는 어댑터의 엄격한 디코딩, 2^53을 넘는 정확한 정수, null/빈 목록 구분, 타입/존 순서 변경, 필터·오류·unknown 값을
+테스트는 어댑터의 엄격한 디코딩, 2^53을 넘는 정확한 정수, null/빈 목록 구분, 타입/존 순서 변경, 필터·오류·unknown 값을
 어댑터 단위 테스트와 Terraform Core 테스트로 검증합니다. 실환경은 전체·SSD·SATA 조회와 후속 무변경 plan을 확인하며, 별도 읽기 전용 probe에서 지원하지
 않는 필터의 실패도 확인했습니다. 볼륨 생성·연결·resize·삭제 검증은 포함하지 않습니다.
 

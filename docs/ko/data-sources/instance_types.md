@@ -11,7 +11,7 @@ description: |-
 
 flavors API가 제공하는 정확한 서버 상품 ID를 조회합니다.
 
-개발 버전이며 Registry 릴리스는 아직 없습니다. [Provider 설정](../index.md)을 먼저 확인하세요.
+[Provider 설정](../index.md)을 먼저 확인하세요.
 
 ## 사용 예제
 

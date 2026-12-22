@@ -67,7 +67,7 @@ func (p *IwinvProvider) Metadata(_ context.Context, _ provider.MetadataRequest, 
 
 func (p *IwinvProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Independent community iwinv provider. Development build: zone, image, instance-type and SSH-key/hosting/DBMS/cache/NAS-catalog and billing data sources plus security-group attributes, independent ingress/egress rules, webhosting accounts, cloud DBMS, content-cache and shared-storage services. Instance attachments are not implemented.",
+		MarkdownDescription: "Independent community provider for iwinv. Manages security groups and rules, webhosting, cloud DBMS, content cache and NAS services, and reads zone, image, instance-type, SSH-key, product and billing data. Compute instances, disks and attachments are not implemented.",
 		Attributes: map[string]schema.Attribute{
 			"access_key": schema.StringAttribute{Optional: true, Sensitive: true, MarkdownDescription: "Control-plane access key. Defaults to IWINV_ACCESS_KEY when omitted."},
 			"secret_key": schema.StringAttribute{Optional: true, Sensitive: true, MarkdownDescription: "Control-plane secret key. Defaults to IWINV_SECRET_KEY when omitted."},

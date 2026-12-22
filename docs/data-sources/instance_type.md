@@ -11,7 +11,7 @@ description: |-
 
 Read the display name for one exact compute product (API flavor_id).
 
-Development provider; no Registry release yet. Start with [provider setup](../index.md).
+Start with [provider setup](../index.md).
 
 ## Example Usage
 

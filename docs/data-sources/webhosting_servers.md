@@ -7,9 +7,11 @@ description: |-
 
 # iwinv_webhosting_servers (Data Source)
 
-[한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/data-sources/webhosting_servers.md) · [Development installation](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/design/en/development.md) · [Complete schema reference](../guides/schema_reference.md#iwinv_webhosting_servers-data-source)
+[한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/data-sources/webhosting_servers.md) · [Provider setup](../index.md) · [Complete schema reference](../guides/schema_reference.md#iwinv_webhosting_servers-data-source)
 
-Reads server choices for one explicitly selected hosting product; does not provision a service. Development provider only.
+Reads server choices for one explicitly selected hosting product; does not provision a service.
+
+## Example Usage
 
 ```hcl
 variable "hosting_product_id" { type = string }
@@ -21,11 +23,20 @@ output "hosting_server_choices" {
 }
 ```
 
-| Attribute | Type | Meaning |
+## Argument Reference
+
+| Argument | Type | Meaning |
 | --- | --- | --- |
 | `product_id` | required string | Nonempty exact ID from the [product catalog](webhosting_products.md); sent as the required query. |
+
+## Attribute Reference
+
+| Attribute | Type | Meaning |
+| --- | --- | --- |
 | `ids` | computed list(string) | Exact positive decimal server `idx` values, sorted lexically. |
 | `servers` | computed list(object) | `id`, `charset`, `php_version`, `database` and `program` strings, in the same order as `ids`. |
+
+## Behavior and limitations
 
 Server IDs remain exact strings, even above 2^53. Lexical order is not numeric or preference order.
 A server ID is a creation selector, distinct from a provisioned service's `service_idx`; hosting service Read cannot reconstruct it.
@@ -37,6 +48,6 @@ The [combined example](https://github.com/dokdo2013/terraform-provider-iwinv/blo
 
 The full array is validated before publishing results. An empty list is valid; malformed/duplicate rows, changed pagination/count
 metadata and API errors fail the read. No partial list or HTTP 404 is treated as successful absence.
-This data source has no import, mutation or ownership. T061 records live reads/no-change plans and synthetic contract checks.
+This data source has no import, mutation or ownership. It was checked with live reads, no-change plans and synthetic errors.
 
 Source: [official server choices](https://iwinv-hosting.readme.io/reference/상품-상세-조회).

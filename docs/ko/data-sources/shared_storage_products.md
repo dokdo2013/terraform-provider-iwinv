@@ -7,10 +7,12 @@ description: |-
 
 # iwinv_shared_storage_products (Data Source)
 
-[English](../../data-sources/shared_storage_products.md) · [개발 버전 설치](../../../design/ko/development.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_shared_storage_products-data-source)
+[English](../../data-sources/shared_storage_products.md) · [Provider 설정](../index.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_shared_storage_products-data-source)
 
-스토리지를 생성하지 않고 API NAS 전체 상품을 조회합니다. 개발 Provider이며 Registry 릴리스는 아직 없습니다.
+스토리지를 생성하지 않고 API NAS 전체 상품을 조회합니다.
 이 엔드포인트에 문서화된 필터가 없으므로 사용자가 설정할 속성도 없습니다.
+
+## 사용 예제
 
 ```hcl
 data "iwinv_shared_storage_products" "all" {}
@@ -23,6 +25,12 @@ output "storage_products" {
 `products`는 상품 ID·이름 순으로 사전 정렬한 계산 list(object)입니다. 빈 ID가 먼저 나옵니다.
 각 행은 다음 속성을 포함합니다.
 
+## 입력 인자
+
+입력 인자가 없습니다.
+
+## 조회 속성
+
 | 속성 | 타입 | 의미 |
 | --- | --- | --- |
 | `product_id` | string | 정확한 생성 ID. 빈 ID도 보존하지만 서비스 생성에는 사용할 수 없습니다. |
@@ -31,6 +39,8 @@ output "storage_products" {
 | `version` | nullable string | 관측 버전. null과 빈 문자열을 구분하며 독립적인 생성 버전 선택자가 아닙니다. |
 | `minimum_size_gb` | int64 | 문서상 GB 단위 최소 용량. 준비 중인 행에는 0일 수 있습니다. |
 | `maximum_size_gb` | int64 | 문서상 GB 단위 최대 용량. resize 지원을 뜻하지 않습니다. |
+
+## 동작과 제약
 
 [`iwinv_shared_storage`](../resources/shared_storage.md)에 사용하기 전 비어 있지 않은 ID와 용량 범위를 검토하세요.
 첫 행을 기본 상품으로 자동 선택하지 마세요. available과 유효한 범위만으로 실제 계정의 생성 자격을 입증하지 않습니다.
@@ -42,7 +52,7 @@ output "storage_products" {
 페이지/건수 메타데이터 변경과 API 오류는 전체 Read를 실패 처리합니다.
 이름이 다른 준비 중 상품은 별도 행으로 보존하고 API 목록 순서 변경은 state 변경을 만들지 않습니다.
 
-T070은 합성 오류·빈 목록·정렬 검사와 실환경 상품 조회 후 무변경 plan을 다룹니다.
+테스트는 합성 오류·빈 목록·정렬 검사와 실환경 상품 조회 후 무변경 plan을 다룹니다.
 실측에서는 100–2000 GB의 available api_nas와 빈 ID·null 버전·용량 0의 준비 중 상품을 확인했습니다.
 다른 상품·파일 접근·가격·과금은 별도 검증 대상입니다.
 

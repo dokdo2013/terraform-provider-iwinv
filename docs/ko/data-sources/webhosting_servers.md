@@ -7,9 +7,11 @@ description: |-
 
 # iwinv_webhosting_servers (Data Source)
 
-[English](../../data-sources/webhosting_servers.md) · [개발용 설치](../../../design/ko/development.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_webhosting_servers-data-source)
+[English](../../data-sources/webhosting_servers.md) · [Provider 설정](../index.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_webhosting_servers-data-source)
 
-명시적으로 선택한 상품의 서버 선택지를 조회합니다. 서비스를 생성하지 않으며 현재 개발 Provider 전용입니다.
+명시적으로 선택한 상품의 서버 선택지를 조회합니다. 서비스를 생성하지 않습니다.
+
+## 사용 예제
 
 ```hcl
 variable "hosting_product_id" { type = string }
@@ -21,11 +23,20 @@ output "hosting_server_choices" {
 }
 ```
 
-| 속성 | 타입 | 의미 |
+## 입력 인자
+
+| 인자 | 타입 | 의미 |
 | --- | --- | --- |
 | `product_id` | 필수 string | [상품 목록](webhosting_products.md)의 비어 있지 않은 정확한 ID. 필수 쿼리로 전달. |
+
+## 조회 속성
+
+| 속성 | 타입 | 의미 |
+| --- | --- | --- |
 | `ids` | 계산 list(string) | 양의 정수 서버 `idx`를 정확한 십진 문자열로 보존하고 사전순 정렬. |
 | `servers` | 계산 list(object) | `id`, `charset`, `php_version`, `database`, `program` 문자열. `ids`와 같은 순서. |
+
+## 동작과 제약
 
 2^53보다 큰 서버 ID도 정확한 문자열로 보존합니다. 사전순 정렬은 숫자 크기나 추천 순서와 다릅니다.
 서버 ID는 생성 선택값이며 생성된 서비스의 `service_idx`와 다릅니다. 서비스 Read로 복구할 수 없습니다.
@@ -36,6 +47,6 @@ output "hosting_server_choices" {
 
 배열 전체를 검증한 뒤 결과를 제공합니다. 빈 목록은 정상이나 잘못된 행/중복, 변경된 페이지·건수 메타데이터와 API 오류는 실패합니다.
 부분 목록이나 HTTP 404를 정상적인 부재로 취급하지 않습니다. import·변경·원격 소유권은 없습니다.
-T061에 실환경 읽기/무변경 plan과 합성 계약 검증을 기록합니다.
+실환경 조회·무변경 plan과 합성 오류 시험으로 확인했습니다.
 
 출처: [공식 상품 상세 조회](https://iwinv-hosting.readme.io/reference/상품-상세-조회).

@@ -11,7 +11,7 @@ description: |-
 
 정확한 이미지 ID 하나의 지원 메타데이터를 읽습니다. 이미지를 생성·import·소유하지 않습니다.
 
-개발 버전이며 Registry 릴리스는 아직 없습니다. [Provider 설정](../index.md)을 먼저 확인하세요.
+[Provider 설정](../index.md)을 먼저 확인하세요.
 
 ## 사용 예제
 

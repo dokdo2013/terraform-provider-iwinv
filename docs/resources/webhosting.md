@@ -7,15 +7,14 @@ description: |-
 
 # iwinv_webhosting (Resource)
 
-[한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/resources/webhosting.md) · [Development installation](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/design/en/development.md) · [Complete schema reference](../guides/schema_reference.md#iwinv_webhosting-resource)
+[한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/resources/webhosting.md) · [Provider setup](../index.md) · [Complete schema reference](../guides/schema_reference.md#iwinv_webhosting-resource)
 
-Development support for the public hosting control plane. No Registry release exists yet.
 The live-tested scope is shared hosting with PHP 8.4, default/custom domains and explicit web-firewall Y/N.
 Other products/versions, data-plane access and billing termination require further verification.
 This resource owns one account's readable creation attributes and its complete custom domain map.
 It does not manage website files, database contents, DNS, TLS certificates, traffic resets or console-only changes.
 
-## Example
+## Example Usage
 
 Use [the complete example](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/examples/resources/iwinv_webhosting/main.tf) with explicit product/server catalog IDs,
 a fresh 6–12 letter account name, and two distinct ephemeral password variables. Review the [product](../data-sources/webhosting_products.md) and [server](../data-sources/webhosting_servers.md) catalogs before choosing IDs.
@@ -57,7 +56,7 @@ This is the provider's supported input subset, not exhaustive live verification 
 ## Changes and data loss
 
 The public API has no hosting update endpoint. A remote configuration change replaces the entire account, destroying its hosted data.
-The vendor documents a 24-hour restriction on reusing a deleted account name (C29). Ordinary replacement plans therefore require a
+The vendor documents a 24-hour restriction on reusing a deleted account name. Ordinary replacement plans therefore require a
 known, different `account_name`, a server selection and both initial passwords. Merely changing the alias can require replacement.
 Local timeout changes alone do not write to the API.
 
@@ -74,9 +73,9 @@ Changing only a write-only password does not produce a plan. `password_wo_versio
 requires full replacement with a fresh account name, not in-place password rotation. Neither password nor a password hash is persisted
 by the provider. Use ephemeral variables so the configuration itself does not embed a secret literal in stored artifacts.
 
-## Schema
+## Argument Reference
 
-| Attribute | Type | Behavior |
+| Argument | Type | Behavior |
 | --- | --- | --- |
 | `product_id` | required string | Exact catalog product ID; replacement on change. |
 | `account_name` | required string | 6–12 ASCII letters; replacement on change. |
@@ -87,10 +86,17 @@ by the provider. Use ephemeral variables so the configuration itself does not em
 | `custom_domains` | optional + computed map(string) | Default empty. Complete custom domain→folder map, excluding `account_name.iwinv.net`; changes replace. |
 | `ftp_password_wo`, `database_password_wo` | optional write-only sensitive string | Initial passwords; required for creation, never restored by import. |
 | `password_wo_version` | optional int64 | Positive integer local replacement trigger; no remote counterpart. |
+
+## Attribute Reference
+
+| Attribute | Type | Behavior |
+| --- | --- | --- |
 | `id` | computed string | Exact decimal service_idx, preserved without float64 conversion. |
 | `status`, `ip_address` | computed string | Observed control-plane status and IP. |
 | `default_domain` | computed string | Expected account-name subdomain, verified present in the response. |
 | `domains` | computed map(string) | All observed mappings, including the service-managed default domain. |
+
+## Timeouts and ownership
 
 Name/description text is preserved verbatim, including literal HTML entities. No trimming or Unicode normalization is applied.
 Read separates the documented default subdomain from custom mappings. Unexpected absence of that default is a contract error, not a guessed ownership decision.
@@ -114,7 +120,22 @@ They are not recoverable from Read. Match the observed description, firewall fla
 Adding historical/local inputs later is a configuration change that may require replacement. Local timeouts are not imported.
 Never manage one account from two states simultaneously.
 
-## Failure recovery and verification
+## Failure recovery
+
+### Terraform wants to replace a service it just created
+
+If creation succeeded but the provider could not confirm it, for example because the API was unavailable until the timeout ended, Terraform
+marks the resource as **tainted**. The next plan then proposes destroying and recreating it. Do not apply that plan yet:
+
+1. Find the service in the iwinv console by the ID in the error or in `terraform state show`.
+2. If it is healthy and matches your configuration, run `terraform untaint iwinv_webhosting.example`, then `terraform plan`.
+3. Replace it only if the service is really broken and its data is not needed.
+
+Brief read failures (network errors, HTTP 429 and 5xx) are retried until the operation timeout. Writes are not.
+If creation failed **without** an ID, the service may still exist outside Terraform. Look for its name in the console before applying again,
+then import or delete it.
+
+### How the provider confirms changes
 
 Creation sends one request and stores an unambiguous ID before validating the remaining receipt or waiting for active, matching Read results.
 Errors retain that ID; Terraform may taint it. A later empty list does not erase a never-verified creation identity. Reconcile it before another apply.
@@ -123,7 +144,7 @@ HTTP/API errors, malformed lists and changed pagination metadata are never absen
 An acknowledged deletion must be followed by exact-ID absence; it is not independent billing confirmation.
 Do not generalize this hosting contract to webmail, whose API can omit an existing service.
 
-T060 covers synthetic Core failure/drift/replacement tests and live two-service create/import/no-op, fresh-account create-before-destroy,
+Tests cover synthetic Core failure/drift/replacement tests and live two-service create/import/no-op, fresh-account create-before-destroy,
 persisted re-import without historical inputs, external deletion and cleanup. Saved plan archives and state were checked for ephemeral passwords.
 Explicit taint/`-replace` tests inspect the plan only, without performing unsafe same-name recreation.
 See [evidence](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/design/en/contract-progress.md) and [lifecycle decisions](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/design/en/webhosting-lifecycle.md).

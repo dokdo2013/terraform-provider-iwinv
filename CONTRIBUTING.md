@@ -2,7 +2,7 @@
 
 ## 한국어
 
-현재는 설계와 API 계약 검증 준비 단계입니다. 구현을 추가하기 전에 [로드맵](design/ko/roadmap.md)과
+구현을 추가하기 전에 [로드맵](design/ko/roadmap.md)과
 [검증 계획](design/ko/verification.md)을 확인해주세요.
 
 1. 기능 대장과 관련 Cxx/Txxx 항목을 찾아 이슈에 연결합니다.
@@ -18,7 +18,7 @@
 
 ## English
 
-This repository is currently preparing design and API contract verification. Read the
+Before adding a capability, read the
 [roadmap](design/en/roadmap.md) and [verification plan](design/en/verification.md) first.
 
 1. Link the capability inventory and relevant Cxx/Txxx entries in an issue.

@@ -11,7 +11,7 @@ description: |-
 
 Read the exact compute product IDs exposed by the flavors API.
 
-Development provider; no Registry release yet. Start with [provider setup](../index.md).
+Start with [provider setup](../index.md).
 
 ## Example Usage
 

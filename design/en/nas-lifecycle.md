@@ -31,7 +31,7 @@ Product visibility does not imply provisioning eligibility; the available api_na
 No resize, rename or description-update endpoint is documented in this control-plane surface.
 
 `sharename` is **absent from Read**. Do not parse the domain or mount string to invent creation history. The optional `share_name`
-input is required on create and retained only for objects created by Terraform; import omits it. Adding/changing/removing that history,
+input is required on create and retained only for objects created by Terraform; import omits it. Adding it after import only records state. Changing/removing recorded history,
 product, name, description or capacity must explicitly replace the service. Import by exact service ID should restore every readable
 setting and obtain a no-change plan without a share name. A new share name is the conservative replacement policy; reuse restrictions
 for NAS remain unverified, and the hosting/cache 24-hour restriction is not generalized to NAS.

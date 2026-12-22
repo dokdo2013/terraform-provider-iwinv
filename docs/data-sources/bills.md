@@ -7,10 +7,12 @@ description: |-
 
 # iwinv_bills (Data Source)
 
-[한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/data-sources/bills.md) · [Development installation](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/design/en/development.md) · [Complete schema reference](../guides/schema_reference.md#iwinv_bills-data-source)
+[한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/data-sources/bills.md) · [Provider setup](../index.md) · [Complete schema reference](../guides/schema_reference.md#iwinv_bills-data-source)
 
-Reads complete bill summaries without modifying billing records. No Registry release yet. This data source calls the list endpoint;
+Reads complete bill summaries without modifying billing records. This data source calls the list endpoint;
 it does not replace the unavailable detail endpoint's nested groups/items.
+
+## Example Usage
 
 ```hcl
 data "iwinv_bills" "selected" {
@@ -27,13 +29,22 @@ output "bill_summaries" {
 
 The dates are example filters. Omit all four filters to read all API-visible bill summaries.
 
-| Attribute | Type | Meaning |
+## Argument Reference
+
+| Argument | Type | Meaning |
 | --- | --- | --- |
 | `start_date` | optional string | Inclusive **bill date** lower bound, YYYY-MM-DD. Not usage start. |
 | `end_date` | optional string | Inclusive bill date upper bound, YYYY-MM-DD. |
 | `minimum_price` | optional sensitive int64 | Inclusive lower bound for VAT-exclusive `price`. |
 | `maximum_price` | optional sensitive int64 | Inclusive upper bound for VAT-exclusive `price`. |
+
+## Attribute Reference
+
+| Attribute | Type | Meaning |
+| --- | --- | --- |
 | `bills` | computed sensitive list(object) | Complete rows sorted by exact bill ID. |
+
+## Behavior and limitations
 
 Omitted/null filters are unbounded. Empty dates, invalid calendar dates and inverted ranges fail before requests.
 Zero and negative amount bounds are sent literally; unknown filters must resolve before Read and never silently become an account-wide query.
@@ -53,7 +64,7 @@ changed metadata, malformed rows and late errors without publishing a partial li
 an empty list; an ordinary successful empty array is also valid. Generic 400/404, permission errors and late `EMPTY_SET` are errors.
 No snapshot token is available, so concurrent changes can cause undetectable omissions. No automatic retries, import or resource ownership apply.
 
-T072 covers stable ordering/no-change plans, exact amounts above 2^53, sensitivity in plan/state, unmarked-output rejection, excluded
+Tests cover stable ordering/no-change plans, exact amounts above 2^53, sensitivity in plan/state, unmarked-output rejection, excluded
 payment fields, unknown filters, zero/negative bounds and live read-only acceptance. This is summary access, not detail or payment support.
 
 [Example](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/examples/data-sources/iwinv_bills/main.tf) · [Contracts and evidence](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/design/en/billing-contract.md) ·

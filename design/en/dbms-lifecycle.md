@@ -20,7 +20,7 @@ historical input for import but required for new creation. Adding, changing or r
 Import without it passes full readable-attribute verification and persisted re-import/no-change plan. Local timeouts are not imported.
 
 Only allowlist changes have a public update endpoint. Other creation settings replace the entire service and destroy data.
-Ordinary replacement requires a known different account name; imported history cannot establish whether a newly supplied name was used.
+Ordinary replacement requires a known different account name. After import the account is empty: supplying it only records state, and replacement is refused until it is recorded.
 Unknown changed creation attributes conservatively plan replacement, and unknown account names cannot authorize that replacement.
 Explicit taint/`-replace` and external deletion can bypass comparisons; use a fresh account and inspect the plan. The hosting account's
 24-hour reuse restriction is not generalized to DBMS. DBMS reuse timing remains unknown.

@@ -11,7 +11,7 @@ description: |-
 
 Find one existing SSH key by its exact ID after validating the complete key list.
 
-Development provider; no Registry release yet. Start with [provider setup](../index.md).
+Start with [provider setup](../index.md).
 
 ## Example Usage
 

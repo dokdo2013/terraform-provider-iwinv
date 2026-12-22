@@ -11,7 +11,7 @@ description: |-
 
 Read the supported metadata for one exact image ID. No image is created, imported or owned.
 
-Development provider; no Registry release yet. Start with [provider setup](../index.md).
+Start with [provider setup](../index.md).
 
 ## Example Usage
 

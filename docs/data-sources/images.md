@@ -11,7 +11,7 @@ description: |-
 
 Read all API-visible image IDs, then deliberately select the image you intend to use.
 
-Development provider; no Registry release yet. Start with [provider setup](../index.md).
+Start with [provider setup](../index.md).
 
 ## Example Usage
 

@@ -93,8 +93,8 @@ def schema_reference(schema, locale):
     description = "실행 바이너리에서 확인한 전체 속성·중첩 구조와 입력·비밀값 표시입니다." if ko else "Complete runtime attribute, nesting, input and secret flags."
     lines = ["---", 'page_title: "Schema reference - iwinv"', 'subcategory: ""', "description: |-", f"  {description}", "---", "", f"# {title}", "",
              "[English](../../guides/schema_reference.md) · [시작 가이드](../index.md)" if ko else "[한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/guides/schema_reference.md) · [Getting started](../index.md)", "",
-             "이 표는 빌드한 Provider의 `terraform providers schema -json` 결과로 생성합니다. 아직 Registry 릴리스는 없습니다." if ko else
-             "Generated from the built provider's `terraform providers schema -json` output. There is no Registry release yet.", "",
+             "이 표는 빌드한 Provider의 `terraform providers schema -json` 결과로 생성합니다." if ko else
+             "Generated from the built provider's `terraform providers schema -json` output.", "",
              "`[]`는 목록·집합 원소, `[key]`는 맵 값입니다. 필수/선택/계산은 프로토콜 스키마 표시이며 생성 시 조건부 필수 여부는 개별 가이드를 따릅니다. 민감 표시는 화면 가림이며 state 암호화가 아닙니다. 쓰기 전용 값은 리소스 plan/state에서 제외하지만 설정에 직접 적은 비밀값의 보관 위험까지 없애지는 않습니다. 부모가 민감하면 자식에도 상속 표시합니다." if ko else
              "`[]` denotes list/set elements; `[key]` denotes map values. Required/optional/computed are protocol schema flags; consult the individual guides for conditional creation requirements. Sensitive means display redaction, not state encryption. Write-only values are excluded from resource plan/state but cannot protect secrets embedded in configuration. Parent sensitivity is shown on child fields.", "",
              "`number`는 Terraform 타입입니다. 구현의 정수 범위·단위·null 처리·기본값·timeout 기본 기간·교체 조건·검증기·plan modifier는 이 출력에 모두 표현되지 않으므로 각 기능 가이드를 함께 읽어야 합니다. 스키마 버전은 Provider 릴리스 버전과 다릅니다." if ko else

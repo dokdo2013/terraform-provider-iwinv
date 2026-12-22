@@ -11,7 +11,7 @@ description: |-
 
 Read the API-visible zone catalog without managing zones or creating servers.
 
-Development provider; no Registry release yet. Start with [provider setup](../index.md).
+Start with [provider setup](../index.md).
 
 ## Example Usage
 

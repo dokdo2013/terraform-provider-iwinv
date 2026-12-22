@@ -11,7 +11,7 @@ description: |-
 
 API에 보이는 이미지 ID 전체를 조회합니다. 결과를 확인한 뒤 의도한 이미지를 직접 선택하세요.
 
-개발 버전이며 Registry 릴리스는 아직 없습니다. [Provider 설정](../index.md)을 먼저 확인하세요.
+[Provider 설정](../index.md)을 먼저 확인하세요.
 
 ## 사용 예제
 

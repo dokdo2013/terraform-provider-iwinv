@@ -8,7 +8,7 @@ description: |-
 
 [한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/index.md)
 
-Manage supported iwinv control-plane resources using Terraform configuration, references, import and drift detection. This is an independent community project, not an official SmileServ/iwinv product. The development provider currently implements eighteen data sources and seven resources. **No Registry version has been published.** Follow the [development installation guide](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/design/en/development.md) before running the example; the source address below identifies the provider but does not make it downloadable yet.
+Manage supported iwinv control-plane resources using Terraform configuration, references, import and drift detection. This is an independent community project, not an official SmileServ/iwinv product. It provides eighteen data sources and seven resources: security groups, ingress/egress rules, webhosting, DBMS, content cache and NAS. **It cannot create compute instances or disks yet.**
 
 ## Example Usage
 
@@ -19,7 +19,8 @@ terraform {
   required_version = ">= 1.14.0"
   required_providers {
     iwinv = {
-      source = "dokdo2013/iwinv"
+      source  = "dokdo2013/iwinv"
+      version = "~> 0.1"
     }
   }
 }
@@ -35,7 +36,7 @@ output "zone_ids" {
 
 Provide `IWINV_ACCESS_KEY` and `IWINV_SECRET_KEY` through your private environment or secret manager. They are control-plane API credentials, not console login credentials, SSH keys, S3 keys or MCP OAuth tokens. Do not paste real keys into `.tf` files, examples, shell history or issue reports. Keep the key's allowed source IP consistent with the machine running Terraform. The provider uses the fixed HTTPS endpoint `https://api-kr.iwinv.kr`, verifies TLS and does not read CLI profiles or perform interactive login.
 
-With a development override configured, run `terraform validate` and then `terraform plan`. Validation requires no API credentials; reading data during plan does. The override setup deliberately skips Registry `init`. [Release preparation](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/design/en/release-readiness.md) describes both unsigned filesystem-mirror installation and signature verification with a disposable test key followed by mirror installation. The latter checks the artifact signature separately; Terraform does not authenticate that GPG signature during mirror installation. Neither rehearsal establishes production signing-key trust or a signed Registry installation.
+Run `terraform init` to install the provider, then `terraform validate` and `terraform plan`. Validation needs no API credentials; reading data during plan does.
 
 ## Argument Reference
 
@@ -52,9 +53,9 @@ Both resolved values must be known, contain a non-whitespace character and conta
 
 The client spaces request admission by one second **per provider configuration**, including reads and polling. This is a local pacing policy, not a verified account-wide quota. Aliases and separate Terraform processes have independent clients, even when they use the same account. Coordinate concurrent runs; adding aliases does not increase the account's allowed API rate.
 
-Each HTTP attempt has a fixed 30-second timeout. Resource `timeouts` instead bound the whole operation, including request admission, HTTP calls and convergence polling: the current resources default to `read = "1m"` and `create`/`update`/`delete = "5m"`. A longer resource timeout does not lengthen the 30-second HTTP attempt. Data-source catalog traversal can make many requests and has no configurable `timeouts` block, so the HTTP timeout is not a total read deadline.
+Resource `timeouts` bound the whole operation, including request admission, HTTP calls and polling. The defaults are `read = "1m"` and `create`/`update`/`delete = "5m"`. Each HTTP read has its own 30-second limit. A create, update or delete request may use the full operation timeout, because giving up early would lose the ID of a service that iwinv is still creating. Data sources can make many requests and have no `timeouts` block.
 
-The shared transport does not automatically retry HTTP/API errors, redirects or uncertain writes. The [cache resource](resources/content_cache.md) has a narrowly scoped exception for a verified rejected-busy response; consult its recovery rules. A timeout or interrupted apply does not roll back a request already accepted by iwinv. Keep the state and inspect the exact resource before applying again; do not clear state or repeat creation simply because a request timed out.
+While confirming a write, the provider repeats reads after network errors, HTTP 429 and HTTP 5xx until the operation timeout. It never repeats an uncertain write. The [cache resource](resources/content_cache.md) has one exception for a verified "busy" rejection. A timeout or interrupted apply does not roll back a request already accepted by iwinv. Keep the state and inspect the exact resource before applying again; do not clear state or repeat creation simply because a request timed out. If the next plan proposes replacing a service that was just created, follow the failure-recovery steps on that resource's page before applying.
 
 ## Find the right data source or resource
 

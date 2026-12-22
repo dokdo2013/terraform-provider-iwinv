@@ -7,7 +7,7 @@ Registry 릴리스는 아직 없습니다. 로컬 바이너리는 존·이미지
 
 ## 빌드와 검증
 
-Go >=1.25.8, Terraform >=1.14.0이 필요합니다. 의존성 버전은 [go.mod](../../go.mod)에 고정되어 있습니다.
+Go >=1.26.0, Terraform >=1.14.0이 필요합니다. 의존성 버전은 [go.mod](../../go.mod)에 고정되어 있습니다.
 
 ```sh
 go build -o bin/terraform-provider-iwinv .

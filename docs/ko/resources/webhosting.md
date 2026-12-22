@@ -7,15 +7,14 @@ description: |-
 
 # iwinv_webhosting 리소스
 
-[English](../../resources/webhosting.md) · [개발용 설치](../../../design/ko/development.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_webhosting-resource)
+[English](../../resources/webhosting.md) · [Provider 설정](../index.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_webhosting-resource)
 
-공개 호스팅 제어 API를 사용하는 개발용 리소스입니다. Registry 릴리스는 아직 없습니다.
 실환경 검증 범위는 공유형 호스팅의 PHP 8.4, 기본/사용자 도메인과 웹방화벽 Y/N입니다.
 다른 상품·버전, 실제 서비스 접속과 과금 종료는 추가 검증이 필요합니다.
 한 계정의 조회 가능한 생성 속성과 사용자 도메인 전체 map을 소유합니다.
 웹 파일·DB 내용·DNS·TLS 인증서·트래픽 초기화·콘솔 전용 변경은 관리하지 않습니다.
 
-## 시작하기
+## 사용 예제
 
 [전체 예제](../../../examples/resources/iwinv_webhosting/main.tf)에 명시적인 상품/서버 카탈로그 ID,
 새 영문 6–12자 계정명과 서로 다른 ephemeral 비밀번호 변수 두 개를 입력합니다. [상품](../data-sources/webhosting_products.md)과 [서버](../data-sources/webhosting_servers.md) 목록을 검토해 ID를 선택하세요.
@@ -57,7 +56,7 @@ resource "iwinv_webhosting" "example" {
 ## 설정 변경과 데이터 삭제
 
 공개 API에는 호스팅 수정 경로가 없습니다. 원격 설정 변경은 계정 전체 교체이며 기존 호스팅 데이터를 삭제합니다.
-공급사는 삭제 후 같은 계정명을 24시간 동안 재사용할 수 없다고 명시합니다(C29).
+공급사는 삭제 후 같은 계정명을 24시간 동안 재사용할 수 없다고 명시합니다.
 따라서 일반 설정 변경의 교체 계획에는 **알려진 새로운 `account_name`**, 서버 선택과 두 초기 비밀번호가 필요합니다.
 별칭 변경만으로도 교체가 필요할 수 있습니다. 로컬 timeout만 바꾸면 원격 쓰기를 하지 않습니다.
 
@@ -74,9 +73,9 @@ Write-only 비밀번호 값만 바꿔서는 plan 차이가 생기지 않습니�
 이를 바꾸면 새 계정명으로 전체 교체하며 비밀번호만 제자리에서 바꾸는 기능이 아닙니다.
 Provider는 비밀번호나 그 해시를 저장하지 않습니다. 설정 파일 자체에 비밀 리터럴이 남지 않도록 ephemeral 변수를 사용하세요.
 
-## 스키마
+## 입력 인자
 
-| 속성 | 타입 | 동작 |
+| 인자 | 타입 | 동작 |
 | --- | --- | --- |
 | `product_id` | 필수 string | 실제 상품 ID. 변경 시 교체. |
 | `account_name` | 필수 string | ASCII 영문 6–12자. 변경 시 교체. |
@@ -87,10 +86,17 @@ Provider는 비밀번호나 그 해시를 저장하지 않습니다. 설정 파�
 | `custom_domains` | 선택 + 계산 map(string) | 기본 빈 map. `account_name.iwinv.net`을 제외한 사용자 도메인→폴더 전체 집합. 변경 시 교체. |
 | `ftp_password_wo`, `database_password_wo` | 선택 write-only sensitive string | 초기 비밀번호. 생성 필수, import로 복원하지 않음. |
 | `password_wo_version` | 선택 int64 | 양의 정수 로컬 교체 트리거. 원격 대응 값 없음. |
+
+## 조회 속성
+
+| 속성 | 타입 | 동작 |
+| --- | --- | --- |
 | `id` | 계산 string | float64 변환 없이 보존한 정수 service_idx. |
 | `status`, `ip_address` | 계산 string | 관찰한 제어면 상태와 IP. |
 | `default_domain` | 계산 string | 응답에 실제 존재하는지 확인한 계정명 기반 기본 도메인. |
 | `domains` | 계산 map(string) | 서비스가 관리하는 기본 도메인을 포함한 전체 관찰 map. |
+
+## 시간 제한과 소유 범위
 
 이름·설명과 리터럴 HTML entity를 그대로 유지하며 공백 제거나 Unicode 정규화를 하지 않습니다.
 Read는 문서화된 기본 서브도메인과 사용자 map을 분리합니다. 기본 도메인이 없으면 소유권을 추측하지 않고 계약 오류로 처리합니다.
@@ -100,7 +106,7 @@ Read는 문서화된 기본 서브도메인과 사용자 map을 분리합니다.
 `timeouts`는 create/update/delete 기본 `5m`, read 기본 `1m`이며 양의 duration 문자열만 허용합니다.
 `active`는 제어면 상태일 뿐 HTTP/FTP/DB 접속 성공을 뜻하지 않습니다.
 
-## 기존 서비스 가져오기
+## 가져오기
 
 읽을 수 있는 원격 속성과 일치하도록 설정한 뒤 정확한 정수 서비스 ID로 import합니다.
 
@@ -114,7 +120,22 @@ Read로 복원할 수 없습니다. 설명·웹방화벽·사용자 도메인 ma
 과거/로컬 입력을 나중에 추가하면 교체가 필요한 설정 변경이 될 수 있습니다. 로컬 timeout은 import하지 않습니다.
 같은 계정을 두 state에서 동시에 관리하지 마세요.
 
-## 실패 복구와 검증 범위
+## 실패 복구
+
+### 방금 만든 서비스를 Terraform이 교체하려고 할 때
+
+생성은 성공했지만 Provider가 결과를 확인하지 못하면(예: 제한 시간이 끝날 때까지 API가 응답하지 않음) Terraform은
+리소스를 **tainted**로 표시합니다. 그러면 다음 plan이 삭제 후 재생성을 제안합니다. 이 plan을 바로 적용하지 마세요.
+
+1. 오류 메시지나 `terraform state show`에 나온 ID로 iwinv 콘솔에서 서비스를 찾습니다.
+2. 정상이고 설정과 일치하면 `terraform untaint iwinv_webhosting.example`을 실행한 뒤 `terraform plan`으로 확인합니다.
+3. 서비스가 실제로 망가졌고 데이터가 필요 없을 때만 교체합니다.
+
+일시적인 조회 실패(네트워크 오류, HTTP 429·5xx)는 작업 제한 시간까지 다시 조회합니다. 쓰기는 다시 보내지 않습니다.
+ID **없이** 생성이 실패했다면 서비스가 Terraform 밖에 남아 있을 수 있습니다. 다시 적용하기 전에 콘솔에서 이름으로 찾아
+import하거나 삭제하세요.
+
+### Provider가 결과를 확인하는 방법
 
 생성은 한 번 요청하고 명확한 ID를 확보하면 나머지 응답 검증과 active/속성 일치 대기 전에 state에 기록합니다.
 실패해도 ID를 남기며 Terraform이 taint할 수 있습니다. 아직 확인되지 않은 생성 ID는 후속 빈 목록만으로 지우지 않습니다.
@@ -124,7 +145,7 @@ HTTP/API 오류·잘못된 목록·pagination 변경은 부재가 아니며 쓰�
 삭제 접수 뒤 정확한 ID의 부재를 확인하며, 별도의 과금 종료 확인으로 설명하지 않습니다.
 존재하는 서비스가 API 목록에서 누락되는 웹메일에는 이 호스팅 계약을 일반화하지 않습니다.
 
-T060은 합성 Core 실패·drift·교체와 실환경 두 서비스 생성/import/무변경 plan, 새 계정 create-before-destroy,
+테스트는 합성 Core 실패·drift·교체와 실환경 두 서비스 생성/import/무변경 plan, 새 계정 create-before-destroy,
 과거 입력 없는 재import, 외부 삭제와 정리를 다룹니다. 저장 plan 압축 내부와 state에서 ephemeral 비밀번호 부재를 검사했습니다.
 명시적 taint/`-replace`는 계획만 검사했고 위험한 동일 계정명 재생성을 실행하지 않았습니다.
 [근거](../../../design/ko/contract-progress.md)와 [설계 결정](../../../design/ko/webhosting-lifecycle.md)을 참고하세요.
