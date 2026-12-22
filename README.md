@@ -4,7 +4,18 @@
 
 AWS Provider에 익숙한 Terraform 사용자를 위한 독립적인 iwinv 커뮤니티 Provider 프로젝트입니다.
 
-**현재 상태: v0.1.0 출시 준비 중입니다. 아직 Terraform Registry에서 내려받을 수 없습니다.** 지금 써 보려면 [개발용 실행 안내](design/ko/development.md)를 따르세요.
+**현재 버전은 첫 릴리스인 v0.1.0입니다.** Terraform Registry에서 [`dokdo2013/iwinv`](https://registry.terraform.io/providers/dokdo2013/iwinv/latest)로 설치합니다.
+
+```hcl
+terraform {
+  required_providers {
+    iwinv = {
+      source  = "dokdo2013/iwinv"
+      version = "~> 0.1"
+    }
+  }
+}
+```
 
 - 관리할 수 있는 것: 보안 그룹과 ingress·egress 규칙, 웹호스팅, DBMS, 콘텐츠 캐시, NAS (리소스 7개)
 - 조회할 수 있는 것: 존, 이미지, 서버 상품, SSH 키, 서비스별 상품, 청구 요약 등 (Data Source 18개)
@@ -25,7 +36,7 @@ AWS Provider에 익숙한 Terraform 사용자를 위한 독립적인 iwinv 커�
 
 | 문서 | 내용 |
 | --- | --- |
-| [Provider 시작 가이드](docs/ko/index.md) | 개발 설치, 인증 설정, 기능 선택과 문제 해결 |
+| [Provider 시작 가이드](docs/ko/index.md) | 설치, 인증 설정, 기능 선택과 문제 해결 |
 | [사용자 경험 및 아키텍처](design/ko/architecture.md) | AWS 스타일 매핑, 스키마, 상태·인증·오류 설계 |
 | [호스팅 수명주기 설계](design/ko/webhosting-lifecycle.md) | 24시간 계정명 재사용 제한, 비밀번호·import·교체 정책; SHARE PHP 8.4 실환경 검증 |
 | [캐시 수명주기 설계](design/ko/cache-lifecycle.md) | 중첩 비밀번호·리퍼러 전체 교체·작업중 오류·정리 계약; Terraform import·교체·비밀번호 비저장 검증 |
@@ -62,8 +73,7 @@ AWS Provider에 익숙한 Terraform 사용자를 위한 독립적인 iwinv 커�
 - [x] [NAS 상품 카탈로그](docs/ko/data-sources/shared_storage_products.md)의 빈 ID·null 버전·GB 범위 보존과 무변경 plan 검증
 - [x] [현재 예상 청구](docs/ko/data-sources/current_bill.md)·[청구 목록](docs/ko/data-sources/bills.md)의 정확한 금액·민감 plan/state·실환경 조회 검증
 - [ ] 나머지 관리 리소스 구현
-- [ ] 리소스별 acceptance test 및 서명 릴리스
-- [ ] Terraform Registry 게시
+- [ ] 모든 리소스의 acceptance test
 
 위 숫자는 문서 조사 범위이며 구현 지원률이 아닙니다. 서비스별 API, S3 호환 기능,
 CLI v0.2.2 하위 명령·옵션도 조사했으며 인증 후 MCP 도구는 미확인입니다. [구현 대장](design/inventory/implementation.json)에 검증된 기능만 별도로 기록합니다.
