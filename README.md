@@ -4,8 +4,14 @@
 
 AWS Provider에 익숙한 Terraform 사용자를 위한 독립적인 iwinv 커뮤니티 Provider 프로젝트입니다.
 
-**현재 상태: Data Source 18개와 보안 그룹·ingress·egress·웹호스팅·DBMS·캐시·NAS 리소스 7개를 구현하고 실환경 검증했습니다. Registry 릴리스는 아직 없습니다.**
-실행 가능한 범위는 [개발용 실행 안내](design/ko/development.md)와 [보안 그룹 가이드](docs/ko/resources/security_group.md)를 참고하세요. 인스턴스·연결 등 나머지 설계 예제는 아직 적용할 수 없습니다.
+**현재 상태: v0.1.0 출시 준비 중입니다. 아직 Terraform Registry에서 내려받을 수 없습니다.** 지금 써 보려면 [개발용 실행 안내](design/ko/development.md)를 따르세요.
+
+- 관리할 수 있는 것: 보안 그룹과 ingress·egress 규칙, 웹호스팅, DBMS, 콘텐츠 캐시, NAS (리소스 7개)
+- 조회할 수 있는 것: 존, 이미지, 서버 상품, SSH 키, 서비스별 상품, 청구 요약 등 (Data Source 18개)
+- **아직 안 되는 것: 서버 인스턴스와 디스크의 생성·연결**
+
+[시작 가이드](docs/ko/index.md) · [변경 기록](CHANGELOG.md) · [보안 문제 신고](SECURITY.md)
+
 스마일서브/iwinv의 공식 제품 또는 공식 지원 프로젝트가 아닙니다.
 
 ## 목표
@@ -28,7 +34,7 @@ AWS Provider에 익숙한 Terraform 사용자를 위한 독립적인 iwinv 커�
 | [DBMS 수명주기 설계](design/ko/dbms-lifecycle.md) | 전체 허용 IP 집합, 생성 계정 이력·상품 모호성·import·복구 |
 | [청구 조회 계약](design/ko/billing-contract.md) | 금액·날짜·페이지·민감 plan/state 처리; 예상 청구·목록 조회 지원, 상세 권한 제한 |
 | [MCP 조사](design/ko/mcp-audit.md) | OAuth 동의·등록 정리 제약과 도구 목록의 오프라인 검증 |
-| [릴리스 준비](design/ko/release-readiness.md) | 7개 대상 패키지·체크섬·격리 설치 검증과 남은 서명·Registry 조건 |
+| [릴리스 절차](design/ko/release-readiness.md) | 출시 순서, 7개 대상 패키지·체크섬·서명 검증과 남은 Registry 조건 |
 | [API 계약 및 제약](design/ko/api-contract.md) | 확인된 사실, 문서 불일치, 실제 검증이 필요한 사항 |
 | [전체 기능 범위](design/ko/coverage.md) | API·CLI·서비스별 Resource/Data/Action/Ephemeral 분류 |
 | [검증 계획](design/ko/verification.md) | 단계별 합격 기준과 실행 체크리스트 |

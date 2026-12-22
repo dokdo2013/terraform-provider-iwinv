@@ -4,8 +4,14 @@ English · [한국어](README.md)
 
 An independent community provider project for Terraform users familiar with the AWS provider.
 
-**Status: eighteen data sources and seven security-group/rule/webhosting/DBMS/cache/NAS resources implemented and live-tested. No Registry release yet.**
-See the [development guide](design/en/development.md) and [security-group guide](docs/resources/security_group.md) for runnable scope. Other proposed resources, including instances and attachments, are not yet available.
+**Status: preparing v0.1.0. It cannot be downloaded from the Terraform Registry yet.** To try it now, follow the [development guide](design/en/development.md).
+
+- Manages: security groups, ingress/egress rules, webhosting, DBMS, content cache and NAS (seven resources)
+- Reads: zones, images, instance types, SSH keys, service products, billing summaries and more (eighteen data sources)
+- **Not supported yet: creating or attaching compute instances and disks**
+
+[Getting started](docs/index.md) · [Changelog](CHANGELOG.md) · [Report a vulnerability](SECURITY.md)
+
 This project is not an official SMILESERV/iwinv product or support channel.
 
 ## Goals
@@ -28,7 +34,7 @@ This project is not an official SMILESERV/iwinv product or support channel.
 | [DBMS lifecycle decisions](design/en/dbms-lifecycle.md) | Authoritative allowlists, account history, product ambiguity, import and recovery |
 | [Billing read contracts](design/en/billing-contract.md) | Exact money, dates, pagination and sensitive state; current/list data sources and detail access gap |
 | [MCP audit](design/en/mcp-audit.md) | OAuth consent/registration cleanup gates and offline tool-inventory validation |
-| [Release preparation](design/en/release-readiness.md) | Seven-target packaging, checksums, isolated installation and remaining signing/Registry gates |
+| [Release procedure](design/en/release-readiness.md) | Release steps, seven-target packaging, checksums, signing and remaining Registry gates |
 | [API contracts and limitations](design/en/api-contract.md) | Evidence, inconsistencies, live verification gaps |
 | [Full capability coverage](design/en/coverage.md) | Resource/Data/Action/Ephemeral classification |
 | [Verification plan](design/en/verification.md) | Acceptance criteria and execution checklist |

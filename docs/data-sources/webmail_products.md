@@ -9,7 +9,9 @@ description: |-
 
 [한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/data-sources/webmail_products.md) · [Complete schema reference](../guides/schema_reference.md#iwinv_webmail_products-data-source)
 
-Reads catalog metadata only. Development provider; no Registry release yet.
+Reads catalog metadata only.
+
+## Example Usage
 
 ```hcl
 data "iwinv_webmail_products" "all" {}
@@ -21,12 +23,20 @@ output "webmail_products" {
 
 There are no configurable attributes or documented filters. `products` is a computed list of objects:
 
+## Argument Reference
+
+This data source has no arguments.
+
+## Attribute Reference
+
 | Attribute | Type | Meaning |
 | --- | --- | --- |
 | `product_id` | string | Exact catalog ID. Empty strings are preserved and are not selectable creation IDs. |
 | `name` | string | Literal product name. Names need not uniquely identify nonempty IDs. |
 | `status` | string | Observed catalog availability, not service provisioning status. |
 | `product_type` | string | Literal `spec.type`; it is not a service-isolation guarantee. |
+
+## Behavior and limitations
 
 Rows sort lexically by ID, product type and name. Empty IDs sort first: never use the first row as a default product.
 The observed catalog contained twelve SHARE rows: four available products with distinct IDs and eight coming-soon rows with empty IDs.
@@ -38,10 +48,10 @@ inconsistent optional count and API errors fail the entire read. It never publis
 fields are excluded pending independent unit/billing contracts. No remote ownership, import, credentials or mailbox contents are exposed.
 
 **Webmail service and mailbox resources remain unsupported.** Prior lifecycle testing found service visibility/deletion inconsistencies
-and no independently verified mailbox Read. A separate test service still has unresolved cleanup T056. A valid product ID does not resolve
+and no independently verified mailbox Read. A valid product ID does not resolve
 those blockers. This catalog data source sends only GET requests; it neither creates a service/account nor sends mail or changes DNS.
 
-T075 covers strict adapter and Terraform Core checks, empty IDs, distinct placeholders, duplicate display names, literal Korean/HTML-like names,
+Tests cover strict adapter and Terraform Core checks, empty IDs, distinct placeholders, duplicate display names, literal Korean/HTML-like names,
 response reordering, malformed/empty/error responses and a live complete read followed by a no-change plan. Catalog growth can change output.
 
 [Example](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/examples/data-sources/iwinv_webmail_products/main.tf) · [Evidence](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/design/en/contract-progress.md)

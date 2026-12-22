@@ -59,7 +59,7 @@ No passwords, tokens or raw response bodies are copied into the public resource 
 
 ## Evidence and execution
 
-T058 covers both direction resources, stable-ID updates, full import comparison, persisted re-import with no-op plans for both directions,
+Tests cover both direction resources, stable-ID updates, full import comparison, persisted re-import with no-op plans for both directions,
 direction drift repair, explicit replacement plans for clearing/parent changes, external deletion/recreation and dependency-ordered destroy.
 Synthetic tests also cover failed-create ID cleanup, update/delete failure state, parent absence, invalid inputs, timeout-only updates and unknown description planning.
 The live test journals only this run's new parent and child IDs outside Git and checks child absence before parent deletion.

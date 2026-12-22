@@ -7,7 +7,7 @@ and seven [NAS](../../docs/resources/shared_storage.md), [cache](../../docs/reso
 
 ## Build and verify
 
-Requires Go >=1.25.8 and Terraform >=1.14.0. The dependency versions are pinned in [go.mod](../../go.mod).
+Requires Go >=1.26.0 and Terraform >=1.14.0. The dependency versions are pinned in [go.mod](../../go.mod).
 
 ```sh
 go build -o bin/terraform-provider-iwinv .

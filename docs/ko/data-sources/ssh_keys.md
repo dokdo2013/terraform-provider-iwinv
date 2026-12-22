@@ -11,7 +11,7 @@ description: |-
 
 키 내용을 노출하거나 키를 변경하지 않고 기존 SSH 키의 참조 목록을 조회합니다.
 
-개발 버전이며 Registry 릴리스는 아직 없습니다. [Provider 설정](../index.md)을 먼저 확인하세요.
+[Provider 설정](../index.md)을 먼저 확인하세요.
 
 ## 사용 예제
 

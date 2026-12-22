@@ -8,7 +8,7 @@ description: |-
 
 [English](../index.md)
 
-Terraform 설정·참조·import·변경 감지로 지원되는 iwinv control-plane 리소스를 관리합니다. 스마일서브/iwinv 공식 제품이 아닌 독립 커뮤니티 프로젝트입니다. 현재 개발 버전은 Data Source 18개와 리소스 7개를 구현합니다. **Registry에 게시한 버전은 아직 없습니다.** 예제 실행 전 [개발용 설치 안내](../../design/ko/development.md)를 따라 주세요. 아래 source 주소는 Provider 식별자이며 현재 다운로드 가능한 릴리스를 뜻하지 않습니다.
+Terraform 설정·참조·import·변경 감지로 지원되는 iwinv control-plane 리소스를 관리합니다. 스마일서브/iwinv 공식 제품이 아닌 독립 커뮤니티 프로젝트입니다. Data Source 18개와 리소스 7개(보안 그룹, ingress/egress 규칙, 웹호스팅, DBMS, 콘텐츠 캐시, NAS)를 제공합니다. **서버 인스턴스와 디스크는 아직 만들 수 없습니다.**
 
 ## 사용 예제
 
@@ -19,7 +19,8 @@ terraform {
   required_version = ">= 1.14.0"
   required_providers {
     iwinv = {
-      source = "dokdo2013/iwinv"
+      source  = "dokdo2013/iwinv"
+      version = "~> 0.1"
     }
   }
 }
@@ -35,9 +36,9 @@ output "zone_ids" {
 
 비공개 환경변수나 비밀정보 관리자를 통해 `IWINV_ACCESS_KEY`, `IWINV_SECRET_KEY`를 주입하세요. 콘솔 로그인·SSH·S3 키·MCP OAuth 토큰과 별개인 control-plane API 키입니다. 실제 키를 `.tf`·예제·셸 기록·이슈에 붙여넣지 마세요. 키의 허용 IP가 Terraform 실행 환경의 출발 IP와 맞아야 합니다. Provider는 고정 HTTPS endpoint `https://api-kr.iwinv.kr`에 TLS 검증으로 연결하며 CLI profile을 읽거나 대화형 로그인하지 않습니다.
 
-개발 override를 설정한 뒤 `terraform validate`, `terraform plan` 순서로 실행하세요. validate에는 키가 필요 없고 plan의 실제 조회에는 키가 필요합니다. 이 override 설치 방식에서는 Registry `init`을 생략합니다. [릴리스 준비](../../design/ko/release-readiness.md)에는 서명 없는 filesystem mirror 설치와 일회용 테스트 키의 서명을 검증한 뒤 mirror로 설치하는 절차가 있습니다. 후자는 산출물 서명을 별도로 검사하며 Terraform의 mirror 설치가 GPG 서명을 인증하는 것은 아닙니다. 두 검증 모두 운영 서명키의 신뢰나 서명된 Registry 설치를 확인한 것은 아닙니다.
+`terraform init`으로 Provider를 설치한 뒤 `terraform validate`, `terraform plan` 순서로 실행하세요. validate에는 키가 필요 없고 plan의 실제 조회에는 키가 필요합니다.
 
-## 설정 인자
+## 입력 인자
 
 | 인자 | 타입 | 설정 방식 |
 | --- | --- | --- |
@@ -52,9 +53,9 @@ Provider 구성 시 두 값이 모두 알려져 있고 공백 외 문자가 있�
 
 클라이언트는 조회와 폴링을 포함해 **Provider 설정 하나당** 요청 시작을 1초 간격으로 조절합니다. 이는 로컬 정책이며 검증된 계정 전체 quota가 아닙니다. 같은 계정을 쓰더라도 alias와 별도 Terraform 프로세스는 독립 클라이언트입니다. 동시 실행을 조율하세요. alias를 추가한다고 계정의 허용 API 호출량이 늘어나지는 않습니다.
 
-각 HTTP 요청에는 고정 30초 제한이 있습니다. 리소스의 `timeouts`는 요청 차례 대기·HTTP 호출·반영 확인 폴링을 포함한 전체 작업을 제한합니다. 현재 리소스 기본값은 `read = "1m"`, `create`/`update`/`delete = "5m"`입니다. 리소스 제한을 늘려도 개별 HTTP 요청의 30초 제한은 늘어나지 않습니다. Data Source의 카탈로그 순회는 여러 번 요청할 수 있고 설정 가능한 `timeouts` 블록이 없으므로 HTTP 제한을 전체 조회의 제한 시간으로 해석하면 안 됩니다.
+리소스의 `timeouts`는 요청 차례 대기·HTTP 호출·반영 확인 폴링을 포함한 전체 작업을 제한합니다. 기본값은 `read = "1m"`, `create`/`update`/`delete = "5m"`입니다. 조회 요청에는 한 번당 30초 제한이 따로 있습니다. 생성·수정·삭제 요청은 작업 제한 시간을 모두 쓸 수 있습니다. 일찍 끊으면 iwinv가 만들고 있는 서비스의 ID를 잃기 때문입니다. Data Source는 여러 번 요청할 수 있고 `timeouts` 블록이 없습니다.
 
-공통 전송 계층은 HTTP/API 오류·redirect·결과가 불확실한 쓰기를 자동 재시도하지 않습니다. [캐시 리소스](resources/content_cache.md)에는 검증된 작업중 거절 응답에 한정한 예외가 있으므로 해당 복구 규칙을 확인하세요. timeout이나 apply 중단은 iwinv가 이미 접수한 요청을 되돌리지 않습니다. state를 보존하고 정확한 리소스를 확인한 뒤 다시 적용하세요. 시간이 초과됐다는 이유만으로 state를 지우거나 생성을 반복하지 마세요.
+쓰기 결과를 확인하는 동안 네트워크 오류·HTTP 429·HTTP 5xx가 나면 작업 제한 시간까지 다시 조회합니다. 결과가 불확실한 쓰기는 다시 보내지 않습니다. [캐시 리소스](resources/content_cache.md)에는 검증된 "작업 중" 거절에 한정한 예외가 있습니다. timeout이나 apply 중단은 iwinv가 이미 접수한 요청을 되돌리지 않습니다. state를 보존하고 정확한 리소스를 확인한 뒤 다시 적용하세요. 시간이 초과됐다는 이유만으로 state를 지우거나 생성을 반복하지 마세요. 방금 만든 서비스를 교체하겠다는 plan이 나오면 적용하기 전에 해당 리소스 문서의 실패 복구 절차를 따르세요.
 
 ## 필요한 기능 찾기
 

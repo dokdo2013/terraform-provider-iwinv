@@ -11,7 +11,7 @@ description: |-
 
 List existing SSH key references without exposing key material or modifying keys.
 
-Development provider; no Registry release yet. Start with [provider setup](../index.md).
+Start with [provider setup](../index.md).
 
 ## Example Usage
 

@@ -1,12 +1,26 @@
-# 릴리스 준비
+# 릴리스 준비와 절차
 
 [English](../en/release-readiness.md) · [목차](../../README.md)
 
-Registry 릴리스는 아직 없습니다. T077은 서명 없는 패키지 준비, T078은 일회용 키의 서명을 검증합니다. 운영 키 서명·게시·새 환경의 Registry 설치가 검증되기 전까지 T053은 미완료입니다. 개발 Provider는 Data Source 18개·리소스 7개를 제공하며 실환경 검증의 한정된 범위는 기능 대장을 따릅니다.
+v0.1.0을 준비했지만 아직 게시하지 않았습니다. T077은 서명 없는 패키지 준비, T078은 일회용 키의 서명을 검증합니다. 운영 키 서명·게시·새 환경의 Registry 설치가 검증되기 전까지 T053은 미완료입니다. Provider는 Data Source 18개·리소스 7개를 제공하며 실환경 검증의 한정된 범위는 기능 대장을 따릅니다.
+
+## 릴리스 절차
+
+게시한 버전은 바꿀 수 없습니다. Terraform은 Registry에 등록한 키로 릴리스를 검증하고, 사용자의 lock 파일에는 체크섬이 남습니다.
+
+1. `CHANGELOG.md`의 `(Unreleased)`를 출시일(예: `(2026-12-31)`)로 바꿔 `main`에 병합하고 `main` workflow 네 개가 모두 통과할 때까지 기다립니다.
+2. 그 커밋에 태그 하나를 만들어 push합니다: `git tag -a v0.1.0 -m v0.1.0 && git push origin v0.1.0`. 같은 이름의 브랜치는 만들지 않습니다.
+3. `.github/workflows/release.yml`이 태그를 검사하고 7개 대상을 빌드한 뒤 체크섬에 서명해 **초안(draft)** 릴리스를 만듭니다. 이때까지는 공개되지 않습니다.
+4. 초안에 ZIP 7개, `_SHA256SUMS`, `_SHA256SUMS.sig`, `_manifest.json`이 있는지 확인하고 공개키 `release/signing-key.asc`로 서명을 검증합니다. 잘못됐으면 게시하지 말고 초안을 삭제한 뒤 고칩니다.
+5. 초안을 게시합니다. 이후에는 저장소의 변경 불가 릴리스·태그 규칙이 파일과 태그 변경을 막습니다.
+6. 첫 릴리스에만: [registry.terraform.io](https://registry.terraform.io)에 `dokdo2013` GitHub 계정으로 로그인해 **User Settings → Signing Keys**에 `release/signing-key.asc`를 등록하고, **Publish → Provider**에서 이 저장소를 선택합니다. 이후 릴리스를 알리는 webhook이 생깁니다.
+7. 개발 override가 없는 빈 폴더에서 `version = "0.1.0"`으로 `terraform init`을 실행해 서명키가 표시되는지 확인합니다. 그다음 README 상태와 T053을 갱신합니다.
+
+서명키는 비공개 금고와 `release` environment의 secret `GPG_PRIVATE_KEY`에만 있습니다. 이 environment는 `v*` 태그만 받으며 PR과 `main` workflow는 읽을 수 없습니다. 키를 잃으면 Registry에 새 키를 추가하되, 이전 키로 서명한 릴리스를 쓰는 동안에는 이전 공개키를 지우지 않습니다.
 
 ## 서명 없는 반복 검증
 
-Go 1.25.8 또는 1.26.1, GoReleaser **2.18.2**, Python 3.10 이상과 실제 Terraform **1.14.2 실행 파일**을 사용합니다. 사용자 홈 디렉터리 설정에 의존하는 버전 관리 도구의 wrapper 경로는 사용하지 않습니다.
+Go 1.26.12 또는 1.27.5, GoReleaser **2.18.2**, Python 3.10 이상과 실제 Terraform **1.14.2 실행 파일**을 사용합니다. 사용자 홈 디렉터리 설정에 의존하는 버전 관리 도구의 wrapper 경로는 사용하지 않습니다.
 
 ```sh
 goreleaser check
@@ -42,7 +56,7 @@ python3 scripts/check_signing.py --goreleaser /absolute/path/to/goreleaser --ter
 
 2026-09-19 GitHub API로 저장소 설정을 조회했습니다. 기본 workflow 토큰은 읽기 전용이며 workflow의 PR 승인 권한은 꺼져 있고 첫 fork 기여자는 실행 승인이 필요합니다. 저장소 Actions secret과 environment는 없었습니다. 전체 commit SHA 고정을 저장소 정책으로 활성화한 뒤 다시 조회해 반영을 확인했습니다. 허용 Action 범위는 `all`입니다. SHA 고정은 실행 리비전을 고정할 뿐 작성자를 신뢰할 수 있다는 보장은 아닙니다. 이 결과는 조회 시점의 관측값입니다.
 
-현재 workflow 4개는 `main` push와 `pull_request`, `contents: read`, GitHub 호스팅 Ubuntu runner, 인증정보를 남기지 않는 checkout을 사용합니다. 저장된 secret, OIDC 쓰기 권한, 릴리스 environment, `pull_request_target`, `workflow_run`, 게시 단계는 참조하지 않습니다. PR 코드는 네트워크에 접근할 수 있는 runner에서 임의 코드를 실행하므로 정적 검사가 sandbox는 아닙니다. 일반 fork 이벤트의 secret 차단과 토큰 제한은 GitHub 정책을 따릅니다. 이번 점검에서 실제 외부 fork 실행은 수행하지 않았습니다.
+검증 workflow 4개는 `main` push와 `pull_request`, `contents: read`, GitHub 호스팅 Ubuntu runner, 인증정보를 남기지 않는 checkout을 사용합니다. 저장된 secret, OIDC 쓰기 권한, 릴리스 environment, `pull_request_target`, `workflow_run`, 게시 단계는 참조하지 않습니다. PR 코드는 네트워크에 접근할 수 있는 runner에서 임의 코드를 실행하므로 정적 검사가 sandbox는 아닙니다. 일반 fork 이벤트의 secret 차단과 토큰 제한은 GitHub 정책을 따릅니다. 이번 점검에서 실제 외부 fork 실행은 수행하지 않았습니다.
 
 `Workflow audit`는 actionlint **1.7.12**로 문법·표현식·셸을, zizmor **1.30.1** 오프라인 pedantic 모드로 workflow 보안 패턴을 검사하며 low 이상 발견 시 실패합니다. zizmor는 `scripts/requirements-workflow.txt`의 정확한 SHA-256 해시를 확인해 임시 가상환경에 wheel만 설치하며 추가 의존성은 없습니다. 분석기에 API 토큰을 전달하지 않으며 온라인 보안 공지나 Action 소유자 검토를 수행하지 않습니다. actionlint에는 Go 모듈 체크섬 검증을 유지합니다. 분석 도구도 의존성이므로 갱신 시 검토가 필요합니다.
 
@@ -73,8 +87,8 @@ zizmor는 해시를 고정한 요구사항 파일로 설치한 1.30.1을 사용�
 
 - 미해결 기능 계약과 정리 실패 T056을 해결하거나 정확한 출시 범위에 반영합니다. 작업에서 만든 웹메일 서비스는 이후 콘솔 삭제 이력과 빈 목록으로 정리를 확인했습니다. 동의하지 않은 MCP 클라이언트 등록은 여전히 정리 미확인이며, 웹메일 한 건으로 전체 T056을 합격 처리하지 않습니다.
 - Provider 소개와 등록된 기능별 문서는 한·영으로 마련했습니다. 공식 형식 검사와 본문 56개 미리보기를 통과했으며 현재 페이지 28쌍의 [설명 검토 범위](guide-review.md)를 기록했습니다. 게시된 Registry 메뉴와 버전별 링크 검증(T052)은 남았습니다. 정확한 미리보기 시점·범위는 문서 정책을 따릅니다.
-- 프로젝트 전용 서명키의 보관·복구 방식을 마련하고 `dokdo2013` Registry namespace에 공개키를 등록합니다. 생성 전 현재 허용 알고리즘을 확인합니다. 운영 키는 생성·업로드하지 않았고 테스트 키는 삭제합니다.
-- 출시 조건과 자격증명 보관이 준비되면 권한을 제한한 서명·게시 workflow를 추가합니다. `GPG_FINGERPRINT`를 이용한 체크섬 서명은 일회용 키로 실행했습니다. 운영 키 로딩과 draft release 업로드는 **실행·검증하지 않았습니다**.
+- 프로젝트 전용 RSA-4096 서명키를 만들어 금고와 `release` environment에 보관했습니다. 공개키를 `dokdo2013` Registry namespace에 등록하는 일이 남았습니다.
+- `release.yml`은 태그에서만 실행되며 초안 릴리스까지만 만듭니다. 체크섬 서명은 일회용 키로 실행했습니다. GitHub에서 운영 키로 서명하고 초안을 올리는 과정은 첫 태그 전까지 **검증하지 않았습니다**.
 - 변경할 수 없는 semantic version을 정하고 manifest·ZIP·체크섬·바이너리 형식의 분리 GPG 서명을 검증한 뒤 게시 및 새 환경의 Registry 설치를 확인합니다. 이미 게시한 버전을 덮어쓰지 않습니다. 프로토콜 6만으로 CLI 최소 버전이 표현되지 않으므로 최소 Terraform 버전도 별도로 확인합니다.
 - 이전 릴리스가 생기면 지원 업그레이드 경로를 검증합니다(T054). 현재 출시된 이전 state 버전이 없으므로 migration 합격을 주장하지 않습니다. workflow 권한·외부 PR 검토(T055)도 완료해야 합니다.
 

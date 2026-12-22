@@ -9,7 +9,9 @@ description: |-
 
 [한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/data-sources/block_storage_types.md) · [Complete schema reference](../guides/schema_reference.md#iwinv_block_storage_types-data-source)
 
-Reads the disk-type catalog without provisioning storage. Development provider; no Registry release yet.
+Reads the disk-type catalog without provisioning storage.
+
+## Example Usage
 
 ```hcl
 data "iwinv_block_storage_types" "all" {}
@@ -25,12 +27,20 @@ is chosen. Unsupported type codes can return API errors: the live unknown-code p
 
 `types` is a computed list of objects sorted lexically by disk type:
 
+## Argument Reference
+
+This data source has no arguments.
+
+## Attribute Reference
+
 | Attribute | Type | Meaning |
 | --- | --- | --- |
 | `type` | string | Exact API disk type; not an AWS volume type mapping. |
 | `minimum_size_gb` | int64 | Minimum capacity in documented GB, without binary-unit conversion. |
 | `maximum_size_gb` | int64 | Maximum capacity in documented GB; does not promise resize support. |
 | `availability_zones` | nullable list(string) | Exact zone codes, sorted lexically. Null and empty lists remain distinct. |
+
+## Behavior and limitations
 
 The observed catalog contains SSD bounds of 10–2000 GB with null zones, and SATA bounds of 10–20000 GB with one zone.
 The provider neither interprets null as all zones nor substitutes the account's zone catalog. Underscores/hyphens in zone codes are
@@ -43,7 +53,7 @@ non-integer/overflowing numbers, missing or malformed zones, empty/null/duplicat
 unexpected metadata and API errors fail the entire read. A valid successful empty array remains an empty list; HTTP errors do not.
 No import or remote ownership applies. Arbitrary response fields are excluded.
 
-T074 combines adapter unit tests and Terraform Core tests for strict decoding, exact integers beyond 2^53, null/empty preservation, type/zone order changes, filters, errors and
+Tests combine adapter unit tests and Terraform Core tests for strict decoding, exact integers beyond 2^53, null/empty preservation, type/zone order changes, filters, errors and
 unknown values. Live reads cover the complete catalog plus SSD and SATA filters followed by a no-change plan;
 a separate read-only probe confirms unsupported-filter failure. This does not verify volume creation, attachment, resize or deletion.
 

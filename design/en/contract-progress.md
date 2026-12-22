@@ -778,3 +778,13 @@ The official [instance deletion documentation](https://iwinv.readme.io/reference
 The authenticated console's combined History records deletion of the exact name of the previously owned ordinary-zone test server at **2026-09-23 18:01:15 KST**. The current unfiltered virtual-server list excludes it and retains only the one server that predated this test. We did not establish who performed the deletion, and this verification made no further delete request. The deletion dialog had shown automatic OS-disk deletion selected, but we have no independent disk or billing-termination receipt. Exact server IDs, addresses and raw records remain in the private journal outside Git.
 
 This supports cleanup and console-list absence for the console fixture, not a Terraform or API `DELETE` contract. API-zone provisioning remains restricted, `iwinv_instance` remains unregistered, and T015 remains failed.
+
+## v0.1.0 release review (2026-12-22)
+
+A pre-release review reproduced three defects with real Terraform 1.14.2 and synthetic APIs, before any code change:
+
+- One failed read after a successful create (transport, HTTP 502 or 429) tainted a healthy service, so the next plan proposed deleting it. All five tested resources failed. Reads are now repeated until the operation timeout; writes still are not.
+- Adding `account_name` or `share_name` to an imported DBMS or NAS service deleted and recreated it. It now only records state, and replacement is refused until the value is recorded.
+- Importing an egress rule as an ingress rule (or the reverse) was accepted. It now stops with an error.
+
+The review also removed the 30-second limit from write requests, limited full decoding to the requested row when it is present, and raised dependencies and Go until `govulncheck` reported no reachable vulnerability (31 before). These checks are synthetic. The changed code has not been run against the live iwinv API.

@@ -9,7 +9,7 @@ description: |-
 
 [English](../../guides/schema_reference.md) · [시작 가이드](../index.md)
 
-이 표는 빌드한 Provider의 `terraform providers schema -json` 결과로 생성합니다. 아직 Registry 릴리스는 없습니다.
+이 표는 빌드한 Provider의 `terraform providers schema -json` 결과로 생성합니다.
 
 `[]`는 목록·집합 원소, `[key]`는 맵 값입니다. 필수/선택/계산은 프로토콜 스키마 표시이며 생성 시 조건부 필수 여부는 개별 가이드를 따릅니다. 민감 표시는 화면 가림이며 state 암호화가 아닙니다. 쓰기 전용 값은 리소스 plan/state에서 제외하지만 설정에 직접 적은 비밀값의 보관 위험까지 없애지는 않습니다. 부모가 민감하면 자식에도 상속 표시합니다.
 

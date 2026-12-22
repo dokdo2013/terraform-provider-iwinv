@@ -11,7 +11,7 @@ description: |-
 
 전체 SSH 키 목록을 검증한 뒤 정확한 ID로 기존 키 하나를 찾습니다.
 
-개발 버전이며 Registry 릴리스는 아직 없습니다. [Provider 설정](../index.md)을 먼저 확인하세요.
+[Provider 설정](../index.md)을 먼저 확인하세요.
 
 ## 사용 예제
 

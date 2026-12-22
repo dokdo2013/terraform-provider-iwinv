@@ -1,12 +1,26 @@
-# Release preparation
+# Release preparation and procedure
 
 [한국어](../ko/release-readiness.md) · [Index](../../README.en.md)
 
-There is no Registry release. T077 covers unsigned package preparation; T078 adds disposable-key signing verification. T053 remains incomplete until production signing, publishing and clean Registry installation are verified. The current development provider exposes eighteen data sources and seven resources; the feature ledger defines their limited live-tested scope.
+v0.1.0 is prepared but not published. T077 covers unsigned package preparation; T078 adds disposable-key signing verification. T053 remains incomplete until production signing, publishing and clean Registry installation are verified. The provider exposes eighteen data sources and seven resources; the feature ledger defines their limited live-tested scope.
+
+## Release procedure
+
+Published versions are immutable. Terraform verifies every release with the key registered in the Registry, and users' lock files record its checksums.
+
+1. In `CHANGELOG.md`, replace `(Unreleased)` with the release date, for example `(2026-12-31)`. Merge it to `main` and wait for all four `main` workflows to pass.
+2. Push one annotated tag from that commit: `git tag -a v0.1.0 -m v0.1.0 && git push origin v0.1.0`. Never create a branch with the same name.
+3. `.github/workflows/release.yml` checks the tag, builds the seven targets, signs the checksums and creates a **draft** release. Nothing is public yet.
+4. Check the draft: seven ZIPs, `_SHA256SUMS`, `_SHA256SUMS.sig` and `_manifest.json`. Verify the signature against the public key `release/signing-key.asc`. If anything is wrong, delete the draft and fix it before publishing.
+5. Publish the draft. The repository's immutable-release and tag rules then prevent changing its assets or tag.
+6. First release only: sign in to [registry.terraform.io](https://registry.terraform.io) with GitHub as `dokdo2013`, add `release/signing-key.asc` under **User Settings → Signing Keys**, then choose **Publish → Provider** and select this repository. This creates a webhook for later releases.
+7. In an empty directory without development overrides, run `terraform init` with `version = "0.1.0"` and check that it reports the signing key. Then update the README status and T053.
+
+The signing key lives in the private vault and in the `release` environment secret `GPG_PRIVATE_KEY`. That environment only accepts `v*` tags. Pull requests and `main` workflows cannot read it. If the key is lost, add a new key in the Registry; do not delete the old public key while releases signed by it are in use.
 
 ## Repeatable unsigned rehearsal
 
-Use Go 1.25.8 or 1.26.1, GoReleaser **2.18.2**, Python 3.10+ and the actual Terraform **1.14.2 executable**, not a version-manager wrapper dependent on your home directory:
+Use Go 1.26.12 or 1.27.5, GoReleaser **2.18.2**, Python 3.10+ and the actual Terraform **1.14.2 executable**, not a version-manager wrapper dependent on your home directory:
 
 ```sh
 goreleaser check
@@ -42,7 +56,7 @@ The package workflow runs this rehearsal with read-only repository permissions, 
 
 The repository settings were read through GitHub's API on 2026-09-19: default workflow token permissions are read-only, workflow approval of pull requests is disabled, and first-time fork contributors require approval. There were no repository Actions secrets or environments. Full commit-SHA pinning was enabled at the repository level and read back successfully; allowed actions remain `all`. SHA pinning fixes an action revision, not its trustworthiness. These observations are time-bound, not permanent guarantees.
 
-All four current workflows use `push` to `main` and `pull_request`, `contents: read`, GitHub-hosted Ubuntu runners and checkout without persisted credentials. None references stored secrets, OIDC write permissions, a release environment, `pull_request_target`, `workflow_run`, or a publication step. PR code still executes arbitrary code with network access on its runner; a static audit is not a sandbox. The ordinary fork event withholds repository secrets and limits the token according to GitHub's policy. No real external-fork run was performed in this audit.
+The four validation workflows use `push` to `main` and `pull_request`, `contents: read`, GitHub-hosted Ubuntu runners and checkout without persisted credentials. None references stored secrets, OIDC write permissions, a release environment, `pull_request_target`, `workflow_run`, or a publication step. PR code still executes arbitrary code with network access on its runner; a static audit is not a sandbox. The ordinary fork event withholds repository secrets and limits the token according to GitHub's policy. No real external-fork run was performed in this audit.
 
 `Workflow audit` runs actionlint **1.7.12** for syntax/expressions/shell analysis and zizmor **1.30.1** in offline pedantic mode, failing on low-or-higher severity findings, for workflow security patterns. The zizmor wheel is installed in a temporary virtual environment using `scripts/requirements-workflow.txt`, exact SHA-256 hashes, binary-only installation and no dependencies. The audit receives no API token and performs no online advisory or action-owner review. Go's module checksum verification remains enabled for actionlint. The tools themselves are dependencies that require review when upgraded.
 
@@ -73,8 +87,8 @@ This tests supported behavior on separate CLI versions. It does not establish an
 
 - Resolve or explicitly scope outstanding capability contracts and the cleanup failure T056. The work-created webmail service was later confirmed deleted by console history and an empty list. Cleanup of the unconsented MCP client registration is still unverified; one cleaned webmail fixture does not pass overall T056.
 - Overview and capability pages now exist in both languages. Official format checks and all 56 body previews passed; the [scoped narrative review](guide-review.md) covers the current 28 page pairs. Published Registry navigation/version-link checks (T052) remain open. See the documentation policy for the exact preview snapshot and limits.
-- Establish project-specific signing-key custody and recovery. Register its public key in the `dokdo2013` Registry namespace; verify current accepted key algorithms before creation. No production key has been generated or uploaded; the test key is deleted.
-- Add a restricted signing/publication workflow only after the release gates and credential storage are ready. Checksum signing using `GPG_FINGERPRINT` has been exercised with a disposable key. Production key loading and draft release upload have **not** been executed or verified.
+- A project-specific RSA-4096 signing key exists in the vault and the `release` environment. Its public key still has to be registered in the `dokdo2013` Registry namespace.
+- `release.yml` runs only from tags and stops at a draft release. Checksum signing has been exercised with a disposable key. Signing with the production key on GitHub and uploading a draft remain **unverified** until the first tag.
 - Select an immutable semantic version, verify its release manifest/archives/checksums and detached binary GPG signature, then publish and verify a fresh Registry install. Never replace an existing published version. Check minimum Terraform requirements as well as plugin protocol metadata; protocol 6 alone does not encode the minimum CLI version.
 - Test supported upgrade paths when a prior version exists (T054); there is currently no released state version to claim migration acceptance against. Complete workflow privilege/fork review (T055).
 

@@ -9,7 +9,7 @@ description: |-
 
 [한국어](https://github.com/dokdo2013/terraform-provider-iwinv/blob/main/docs/ko/guides/schema_reference.md) · [Getting started](../index.md)
 
-Generated from the built provider's `terraform providers schema -json` output. There is no Registry release yet.
+Generated from the built provider's `terraform providers schema -json` output.
 
 `[]` denotes list/set elements; `[key]` denotes map values. Required/optional/computed are protocol schema flags; consult the individual guides for conditional creation requirements. Sensitive means display redaction, not state encryption. Write-only values are excluded from resource plan/state but cannot protect secrets embedded in configuration. Parent sensitivity is shown on child fields.
 

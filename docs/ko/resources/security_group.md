@@ -7,15 +7,14 @@ description: |-
 
 # iwinv_security_group 리소스
 
-[English](../../resources/security_group.md) · [개발용 설치](../../../design/ko/development.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_security_group-resource)
+[English](../../resources/security_group.md) · [Provider 설정](../index.md) · [전체 스키마 참조](../guides/schema_reference.md#iwinv_security_group-resource)
 
-보안 그룹의 속성을 관리하는 개발용 리소스입니다. 아직 Registry 릴리스는 없습니다.
 정확한 `firewall_id` 하나의 `name`, `description`, `allow_icmp`를 소유합니다.
 인라인 규칙과 서버 연결은 관리하지 않습니다. 규칙은 [독립 리소스](../guides/security_group_rules.md)를 사용하며 연결 리소스는 아직 구현하지 않았습니다.
 실환경 수명주기 검증은 서버에 연결하지 않은 전용 그룹에서 수행했습니다. 통합 테스트에서는 독립 관리 규칙을 부모보다 먼저 삭제합니다. 패킷 필터링, 연결된 그룹 삭제와 물리적인 규칙 연쇄 삭제는 미검증입니다.
 이 범위에 맞는 전용 그룹을 사용하세요. destroy 전에 의존성을 확인하고, 부모 삭제 시 관리 대상 밖의 자식 객체가 보존된다고 가정하지 마세요.
 
-## 예제
+## 사용 예제
 
 ```hcl
 resource "iwinv_security_group" "example" {
@@ -32,17 +31,24 @@ resource "iwinv_security_group" "example" {
 }
 ```
 
-[전체 예제](../../../examples/resources/iwinv_security_group/main.tf)를 실행하려면 개발용 설치와 환경변수 인증정보가 필요합니다.
+[전체 예제](../../../examples/resources/iwinv_security_group/main.tf)를 실행하려면 환경변수 인증정보가 필요합니다.
 `apply`는 실제 클라우드 객체를 만들고 `destroy`는 삭제합니다. state는 공개 Git 밖에 보관하고 적용 전에 plan을 검토하세요.
 
-## 스키마
+## 입력 인자
 
-| 속성 | 타입 | 동작 |
+| 인자 | 타입 | 동작 |
 | --- | --- | --- |
 | `name` | string, 필수 | 문서상 제한에 따라 Unicode 코드 포인트 4–32개. 제자리 수정. |
 | `description` | string, 선택 + 계산 | Unicode 코드 포인트 1–50개. 기본값 `Managed by Terraform`. 제자리 수정. |
 | `allow_icmp` | bool, 선택 + 계산 | 기본값 `false`. API에 `Y`/`N`을 명시적으로 전송. |
+
+## 조회 속성
+
+| 속성 | 타입 | 동작 |
+| --- | --- | --- |
 | `id` | string, 계산 | 정확한 API `firewall_id`. 지원되는 수정 동안 유지. |
+
+## 시간 제한과 소유 범위
 
 멀티바이트 문자열의 API 길이 경계를 모두 실측한 것은 아닙니다. 공백 제거, Unicode 정규화, URL 인코딩을 하지 않습니다.
 실측 API는 설명을 HTML escape하므로 Provider가 한 번만 디코딩하며, 이름은 그대로 유지합니다.
@@ -69,7 +75,22 @@ import는 세 속성을 조회하며 그룹을 생성하거나 규칙·연결의
 설명이 null/빈 문자열인 기존 그룹도 읽을 수 있지만, 빈 설명을 설정하는 기능은 지원하지 않습니다. 기본값이나 비어 있지 않은 값으로 수정 계획이 표시됩니다.
 같은 그룹을 두 state에서 동시에 관리하지 마세요.
 
-## 실패와 복구
+## 실패 복구
+
+### 방금 만든 서비스를 Terraform이 교체하려고 할 때
+
+생성은 성공했지만 Provider가 결과를 확인하지 못하면(예: 제한 시간이 끝날 때까지 API가 응답하지 않음) Terraform은
+리소스를 **tainted**로 표시합니다. 그러면 다음 plan이 삭제 후 재생성을 제안합니다. 이 plan을 바로 적용하지 마세요.
+
+1. 오류 메시지나 `terraform state show`에 나온 ID로 iwinv 콘솔에서 서비스를 찾습니다.
+2. 정상이고 설정과 일치하면 `terraform untaint iwinv_security_group.example`을 실행한 뒤 `terraform plan`으로 확인합니다.
+3. 서비스가 실제로 망가졌고 데이터가 필요 없을 때만 교체합니다.
+
+일시적인 조회 실패(네트워크 오류, HTTP 429·5xx)는 작업 제한 시간까지 다시 조회합니다. 쓰기는 다시 보내지 않습니다.
+ID **없이** 생성이 실패했다면 서비스가 Terraform 밖에 남아 있을 수 있습니다. 다시 적용하기 전에 콘솔에서 이름으로 찾아
+import하거나 삭제하세요.
+
+### Provider가 결과를 확인하는 방법
 
 쓰기 요청은 자동 재시도하지 않습니다. 생성 응답에서 ID 하나를 명확히 확보하면 나머지 응답 검증이나 Read 대기보다 먼저 state에 기록합니다.
 그 이후 생성이 실패하면 Terraform은 해당 ID를 tainted로 표시하고 교체를 제안할 수 있습니다. 다음 apply 전에 실제 객체와 plan을 확인하세요.
