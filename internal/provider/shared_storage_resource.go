@@ -60,7 +60,7 @@ func (r *sharedStorageResource) Schema(ctx context.Context, _ resource.SchemaReq
 	resp.Schema = schema.Schema{MarkdownDescription: "Manages one API NAS service and its complete IPv4-to-RO/RW permission map. Only allowed_ips updates in place. Other creation settings, including capacity, require destructive replacement with a fresh share name. No files, mounts, tenant credentials, backups, DNS or data migration are managed.", Attributes: map[string]schema.Attribute{
 		"id":          schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}, MarkdownDescription: "Exact positive decimal service_idx; import ID."},
 		"product_id":  schema.StringAttribute{Required: true, MarkdownDescription: "Exact nonempty creation product ID; changes replace. Empty catalog IDs cannot create."},
-		"share_name":  schema.StringAttribute{Optional: true, MarkdownDescription: "Initial 6–20 ASCII alphanumeric share name. Required to create, absent from Read; omit unknown history on import. Adding/changing/removing this history requires replacement."},
+		"share_name":  schema.StringAttribute{Optional: true, MarkdownDescription: "Initial 6–20 ASCII alphanumeric share name. Required to create. Not returned by Read, so import leaves it empty. Adding it after import only records it in state. Changing or removing it replaces the storage."},
 		"name":        schema.StringAttribute{Required: true, Validators: []validator.String{groupTextLength{min: 4, max: 32, summary: "Invalid NAS text"}}, MarkdownDescription: "Literal alias, 4–32 Unicode code points. Changes replace."},
 		"description": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Validators: []validator.String{groupTextLength{min: 0, max: 50, summary: "Invalid NAS text"}}, MarkdownDescription: "Literal description up to 50 characters; default empty is omitted on create. Changes replace."},
 		"size_gb":     schema.Int64Attribute{Required: true, MarkdownDescription: "Capacity in documented GB, 100–2000. Changing capacity replaces the storage; it does not resize or copy data."},
@@ -135,6 +135,9 @@ func nasReplacementPaths(a, b sharedStorageModel) path.Paths {
 		name string
 		a, b attr.Value
 	}{{"product_id", a.ProductID, b.ProductID}, {"share_name", a.ShareName, b.ShareName}, {"name", a.Name, b.Name}, {"description", a.Description, b.Description}, {"size_gb", a.SizeGB, b.SizeGB}} {
+		if p.name == "share_name" && recordsHistory(p.a, p.b) {
+			continue // Recording an imported service's history changes state only.
+		}
 		if !p.a.Equal(p.b) {
 			out = append(out, path.Root(p.name))
 		}
@@ -162,12 +165,20 @@ func (r *sharedStorageResource) ModifyPlan(ctx context.Context, req resource.Mod
 		return
 	}
 	replacements := nasReplacementPaths(prior, plan)
+	if recordsHistory(prior.ShareName, plan.ShareName) {
+		if len(replacements) > 0 {
+			resp.Diagnostics.AddAttributeError(path.Root("share_name"), "Record the NAS share name history first", "This imported service has no share name in state, and another creation setting also changed. Applying both would delete the service. First match the other settings to the existing service and apply only share_name. Then plan any intentional replacement separately with a new share name. No write was performed.")
+			return
+		}
+		resp.Diagnostics.AddAttributeWarning(path.Root("share_name"), "Recording NAS share name history", "Only Terraform state changes. The API does not return this value, so the provider cannot check it against the existing service.")
+		return
+	}
 	if len(replacements) == 0 {
 		return
 	}
 	resp.RequiresReplace = append(resp.RequiresReplace, replacements...)
 	if plan.ShareName.IsNull() || plan.ShareName.IsUnknown() || plan.ShareName.Equal(prior.ShareName) {
-		resp.Diagnostics.AddAttributeError(path.Root("share_name"), "NAS replacement requires a new share name", "The API cannot update these settings. Choose a known different share name before destructive replacement. For an imported service without share-name history, explicitly choose a fresh share name; Read cannot verify whether it was previously used. No write was performed.")
+		resp.Diagnostics.AddAttributeError(path.Root("share_name"), "NAS replacement requires a new share name", "The API cannot update these settings. Choose a known different share name before destructive replacement. No write was performed.")
 	}
 }
 func knownNASPlan(ctx context.Context, m sharedStorageModel, create bool, d *diag.Diagnostics) (map[string]string, bool) {
@@ -229,33 +240,15 @@ func nasMatches(ctx context.Context, g *hosted.NAS, m *sharedStorageModel) bool 
 	return reflect.DeepEqual(ips, g.AllowIPs)
 }
 func (r *sharedStorageResource) wait(ctx context.Context, id string, want *sharedStorageModel) (*hosted.NAS, error) {
-	for {
-		if err := ctx.Err(); err != nil {
-			return nil, err
+	return pollRead(ctx, r.pollInterval, func(ctx context.Context) (*hosted.NAS, error) { return r.service.Read(ctx, id) }, func(row *hosted.NAS) (bool, error) {
+		if want == nil || row == nil {
+			return want == nil && row == nil, nil
 		}
-		row, err := r.service.Read(ctx, id)
-		if err != nil {
-			return nil, err
+		if row.Status != "active" && row.Status != "pending" && row.Status != "waiting" {
+			return false, errors.New("unverified or failed NAS status; reconcile before another apply")
 		}
-		if want == nil && row == nil {
-			return nil, nil
-		}
-		if want != nil && row != nil {
-			if row.Status == "active" && nasMatches(ctx, row, want) {
-				return row, nil
-			}
-			if row.Status != "active" && row.Status != "pending" && row.Status != "waiting" {
-				return nil, errors.New("unverified or failed NAS status; reconcile before another apply")
-			}
-		}
-		timer := time.NewTimer(r.pollInterval)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return nil, ctx.Err()
-		case <-timer.C:
-		}
-	}
+		return row.Status == "active" && nasMatches(ctx, row, want), nil
+	})
 }
 func (r *sharedStorageResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	if !r.configured(&resp.Diagnostics) {
@@ -289,7 +282,7 @@ func (r *sharedStorageResource) Create(ctx context.Context, req resource.CreateR
 		resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Unable to create iwinv NAS", err.Error()+" No create retry was performed. A known ID remains in state; reconcile an unknown outcome before another apply.")
+		resp.Diagnostics.AddError("Unable to create iwinv NAS", err.Error()+unknownCreate)
 		return
 	}
 	if resp.Diagnostics.HasError() {
@@ -297,7 +290,7 @@ func (r *sharedStorageResource) Create(ctx context.Context, req resource.CreateR
 	}
 	row, err := r.wait(opCtx, created.ID, &m)
 	if err != nil {
-		resp.Diagnostics.AddError("NAS creation not verified", err.Error()+" The identity is retained. Inspect it before accepting a tainted replacement.")
+		resp.Diagnostics.AddError("NAS creation not verified", err.Error()+taintRecovery)
 		return
 	}
 	setNASObserved(ctx, &m, row, &resp.Diagnostics)
@@ -326,7 +319,7 @@ func (r *sharedStorageResource) Read(ctx context.Context, req resource.ReadReque
 	}
 	if row == nil {
 		if m.Status.IsNull() || m.Status.ValueString() != "active" {
-			resp.Diagnostics.AddError("NAS identity not yet verified", "The service is missing from this successful list but has not previously been observed active. Retain and reconcile the ID before replacement.")
+			resp.Diagnostics.AddError("NAS identity not yet verified", "The service is missing from a successful list but was never observed active."+missingIdentity)
 			return
 		}
 		resp.State.RemoveResource(ctx)

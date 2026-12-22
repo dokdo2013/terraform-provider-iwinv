@@ -193,16 +193,11 @@ func (s *DBMSService) Read(ctx context.Context, id string) (*DBMS, error) {
 	if err := ValidateServiceID(id); err != nil {
 		return nil, err
 	}
-	rows, err := s.List(ctx)
+	e, err := s.API.Get(ctx, "/v1/dbms", nil)
 	if err != nil {
 		return nil, err
 	}
-	for _, r := range rows {
-		if r.ID == id {
-			return &r, nil
-		}
-	}
-	return nil, nil
+	return selectRow(e, id, decodeDBMS)
 }
 func (s *DBMSService) Create(ctx context.Context, in DBMSInput) (CreatedDBMS, error) {
 	if in.ProductID == "" || !dbmsAccount.MatchString(in.Account) || utf8.RuneCountInString(in.Name) < 4 || utf8.RuneCountInString(in.Name) > 32 {

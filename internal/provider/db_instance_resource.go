@@ -59,7 +59,7 @@ func (r *dbInstanceResource) Schema(ctx context.Context, _ resource.SchemaReques
 	resp.Schema = schema.Schema{MarkdownDescription: "Manages one cloud DBMS service and its complete nonempty IPv4 allowlist. Only allowed_ips can change in place. Other creation settings replace the service and destroy stored data. Account/engine credentials, database contents, backups and connectivity are not managed.", Attributes: map[string]schema.Attribute{
 		"id":             schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}, MarkdownDescription: "Exact decimal service_idx; import identifier."},
 		"product_id":     schema.StringAttribute{Required: true, MarkdownDescription: "Exact nonempty creation product ID. Changes replace. Catalog IDs can span versions; the API accepts no engine-version selector."},
-		"account_name":   schema.StringAttribute{Optional: true, MarkdownDescription: "Initial 6–12 ASCII-letter account; required to create. Not returned by Read, so omit when importing without creation history. Adding/changing/removing it replaces; it is not an observed remote field."},
+		"account_name":   schema.StringAttribute{Optional: true, MarkdownDescription: "Initial 6–12 ASCII-letter account; required to create. Not returned by Read, so import leaves it empty. Adding it after import only records it in state. Changing or removing it replaces the service."},
 		"name":           schema.StringAttribute{Required: true, Validators: []validator.String{groupTextLength{min: 4, max: 32, summary: "Invalid DBMS text"}}, MarkdownDescription: "Service alias, 4–32 Unicode characters. Changes replace."},
 		"description":    schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Validators: []validator.String{groupTextLength{min: 0, max: 50, summary: "Invalid DBMS text"}}, MarkdownDescription: "Literal description up to 50 characters; empty is omitted on create. Changes replace."},
 		"allowed_ips":    schema.SetAttribute{Required: true, ElementType: types.StringType, MarkdownDescription: "Authoritative nonempty set of canonical IPv4 host addresses. Replaces the entire remote allowlist in place. Empty clearing, CIDRs and IPv6 are unsupported; never manage individual members elsewhere."},
@@ -126,6 +126,9 @@ func dbReplacementPaths(a, b dbInstanceModel) path.Paths {
 		name string
 		a, b attr.Value
 	}{{"product_id", a.ProductID, b.ProductID}, {"account_name", a.Account, b.Account}, {"name", a.Name, b.Name}, {"description", a.Description, b.Description}} {
+		if p.name == "account_name" && recordsHistory(p.a, p.b) {
+			continue // Recording an imported service's history changes state only.
+		}
 		if !p.a.Equal(p.b) {
 			out = append(out, path.Root(p.name))
 		}
@@ -153,12 +156,20 @@ func (r *dbInstanceResource) ModifyPlan(ctx context.Context, req resource.Modify
 		return
 	}
 	replacements := dbReplacementPaths(prior, plan)
+	if recordsHistory(prior.Account, plan.Account) {
+		if len(replacements) > 0 {
+			resp.Diagnostics.AddAttributeError(path.Root("account_name"), "Record the DBMS account history first", "This imported service has no account name in state, and another creation setting also changed. Applying both would delete the service. First match the other settings to the existing service and apply only account_name. Then plan any intentional replacement separately with a new account name. No write was performed.")
+			return
+		}
+		resp.Diagnostics.AddAttributeWarning(path.Root("account_name"), "Recording DBMS account history", "Only Terraform state changes. The API does not return this value, so the provider cannot check it against the existing service.")
+		return
+	}
 	if len(replacements) == 0 {
 		return
 	}
 	resp.RequiresReplace = append(resp.RequiresReplace, replacements...)
 	if plan.Account.IsNull() || plan.Account.IsUnknown() || plan.Account.Equal(prior.Account) {
-		resp.Diagnostics.AddAttributeError(path.Root("account_name"), "DBMS replacement requires a new account", "The API cannot update these settings. Choose a known different account name before destructive replacement. For an imported service without account history, explicitly choose a fresh account; Read cannot verify whether it was previously used. No write was performed.")
+		resp.Diagnostics.AddAttributeError(path.Root("account_name"), "DBMS replacement requires a new account", "The API cannot update these settings. Choose a known different account name before destructive replacement. No write was performed.")
 	}
 }
 func knownDBPlan(ctx context.Context, m dbInstanceModel, create bool, d *diag.Diagnostics) ([]string, bool) {
@@ -227,33 +238,15 @@ func dbMatches(ctx context.Context, g *hosted.DBMS, m *dbInstanceModel) bool {
 	return reflect.DeepEqual(ips, g.AllowIPs)
 }
 func (r *dbInstanceResource) wait(ctx context.Context, id string, want *dbInstanceModel) (*hosted.DBMS, error) {
-	for {
-		if err := ctx.Err(); err != nil {
-			return nil, err
+	return pollRead(ctx, r.pollInterval, func(ctx context.Context) (*hosted.DBMS, error) { return r.service.Read(ctx, id) }, func(row *hosted.DBMS) (bool, error) {
+		if want == nil || row == nil {
+			return want == nil && row == nil, nil
 		}
-		row, err := r.service.Read(ctx, id)
-		if err != nil {
-			return nil, err
+		if row.Status != "active" && row.Status != "pending" && row.Status != "waiting" {
+			return false, errors.New("unverified or failed DBMS status; reconcile before another apply")
 		}
-		if want == nil && row == nil {
-			return nil, nil
-		}
-		if want != nil && row != nil {
-			if row.Status == "active" && dbMatches(ctx, row, want) {
-				return row, nil
-			}
-			if row.Status != "active" && row.Status != "pending" && row.Status != "waiting" {
-				return nil, errors.New("unverified or failed DBMS status; reconcile before another apply")
-			}
-		}
-		timer := time.NewTimer(r.pollInterval)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return nil, ctx.Err()
-		case <-timer.C:
-		}
-	}
+		return row.Status == "active" && dbMatches(ctx, row, want), nil
+	})
 }
 func (r *dbInstanceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	if !r.configured(&resp.Diagnostics) {
@@ -289,7 +282,7 @@ func (r *dbInstanceResource) Create(ctx context.Context, req resource.CreateRequ
 		resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Unable to create iwinv DBMS", err.Error()+" No create retry was performed. A known ID remains in state; reconcile an unknown outcome before another apply.")
+		resp.Diagnostics.AddError("Unable to create iwinv DBMS", err.Error()+unknownCreate)
 		return
 	}
 	if resp.Diagnostics.HasError() {
@@ -297,7 +290,7 @@ func (r *dbInstanceResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 	row, err := r.wait(opCtx, created.ID, &m)
 	if err != nil {
-		resp.Diagnostics.AddError("DBMS creation not verified", err.Error()+" The identity is retained. Inspect it before accepting a tainted replacement.")
+		resp.Diagnostics.AddError("DBMS creation not verified", err.Error()+taintRecovery)
 		return
 	}
 	setDBObserved(ctx, &m, row, &resp.Diagnostics)
@@ -326,7 +319,7 @@ func (r *dbInstanceResource) Read(ctx context.Context, req resource.ReadRequest,
 	}
 	if row == nil {
 		if m.Status.IsNull() || m.Status.ValueString() != "active" {
-			resp.Diagnostics.AddError("DBMS identity not yet verified", "The service is missing from this successful list but has not previously been observed active. Retain and reconcile the ID before replacement.")
+			resp.Diagnostics.AddError("DBMS identity not yet verified", "The service is missing from a successful list but was never observed active."+missingIdentity)
 			return
 		}
 		resp.State.RemoveResource(ctx)

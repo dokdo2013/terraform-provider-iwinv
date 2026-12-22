@@ -184,16 +184,11 @@ func (s *CacheService) Read(ctx context.Context, id string) (*Cache, error) {
 	if err := ValidateServiceID(id); err != nil {
 		return nil, err
 	}
-	rows, err := s.List(ctx)
+	e, err := s.API.Get(ctx, "/v1/cache", nil)
 	if err != nil {
 		return nil, err
 	}
-	for _, r := range rows {
-		if r.ID == id {
-			return &r, nil
-		}
-	}
-	return nil, nil
+	return selectRow(e, id, func(raw json.RawMessage) (*Cache, error) { return decodeCache(raw, false) })
 }
 func (s *CacheService) Create(ctx context.Context, in CacheInput) (CreatedCache, error) {
 	if in.ProductID == "" || !cacheAccount.MatchString(in.Account) || utf8.RuneCountInString(in.Name) < 4 || utf8.RuneCountInString(in.Name) > 32 {

@@ -49,7 +49,14 @@ type providerModel struct {
 
 func New(version string) func() provider.Provider {
 	return func() provider.Provider {
-		return &IwinvProvider{version: version, newClient: func(access, secret string) (compute.API, error) { return client.New(access, secret) }}
+		return &IwinvProvider{version: version, newClient: func(access, secret string) (compute.API, error) {
+			c, err := client.New(access, secret)
+			if err != nil {
+				return nil, err
+			}
+			c.SetVersion(version)
+			return c, nil
+		}}
 	}
 }
 

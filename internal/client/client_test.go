@@ -233,3 +233,34 @@ func TestKnownErrorCodesAndUnknownText(t *testing.T) {
 		t.Fatal("documented dot-containing flavor IDs rejected")
 	}
 }
+
+// Abandoning a slow write would lose a new service ID, so only reads have a
+// short attempt limit. Writes follow the caller's operation timeout.
+func TestAttemptDeadlinesAndVersion(t *testing.T) {
+	var left time.Duration
+	var agent string
+	c, _ := newClient("a", "s", endpoint, roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		deadline, ok := r.Context().Deadline()
+		if !ok {
+			t.Error("request has no deadline")
+		}
+		left, agent = time.Until(deadline), r.Header.Get("User-Agent")
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(success)), Request: r}, nil
+	}), time.Now, 0)
+	c.SetVersion("1.2.3")
+	near := func(want time.Duration) bool { return left <= want && left > want-10*time.Second }
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
+	defer cancel()
+	if _, err := c.Get(ctx, "/v1/zones", nil); err != nil || !near(readTimeout) {
+		t.Fatal("read attempt limit changed", left, err)
+	}
+	if _, err := c.PostJSON(ctx, "/v1/dbms", map[string]any{}); err != nil || !near(20*time.Minute) {
+		t.Fatal("write did not follow the operation timeout", left, err)
+	}
+	if _, err := c.PostJSON(context.Background(), "/v1/dbms", map[string]any{}); err != nil || !near(writeTimeout) {
+		t.Fatal("unbounded write", left, err)
+	}
+	if agent != "terraform-provider-iwinv/1.2.3" {
+		t.Fatal("User-Agent omits the release", agent)
+	}
+}

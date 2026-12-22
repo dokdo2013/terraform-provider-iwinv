@@ -23,6 +23,14 @@ import (
 const endpoint = "https://api-kr.iwinv.kr"
 const maxResponseBytes = 2 << 20
 
+// A stuck read is cheap to repeat, so each attempt is short. Abandoning a write
+// loses its result, possibly including a new service ID, so a write may use the
+// caller's whole operation timeout. writeTimeout only bounds callers without one.
+const (
+	readTimeout  = 30 * time.Second
+	writeTimeout = 5 * time.Minute
+)
+
 // Error deliberately excludes URLs, headers, bodies and server-controlled text.
 // Callers must not turn an arbitrary HTTP 404 into resource absence: services
 // need a separately verified not-found contract.
@@ -74,6 +82,7 @@ type Client struct {
 	accessKey string
 	secretKey string
 	baseURL   string
+	userAgent string
 	http      *http.Client
 	now       func() time.Time
 	interval  time.Duration
@@ -110,9 +119,17 @@ func newClient(accessKey, secretKey, baseURL string, transport http.RoundTripper
 	return &Client{
 		accessKey: accessKey, secretKey: secretKey, baseURL: baseURL,
 		now: now, interval: interval,
-		http: &http.Client{Transport: transport, Timeout: 30 * time.Second,
+		userAgent: "terraform-provider-iwinv/dev",
+		http: &http.Client{Transport: transport,
 			CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }},
 	}, nil
+}
+
+// SetVersion puts the provider release in the User-Agent. Call it before use.
+func (c *Client) SetVersion(version string) {
+	if version != "" && !strings.ContainsAny(version, "\r\n") {
+		c.userAgent = "terraform-provider-iwinv/" + version
+	}
 }
 
 func signature(secret, timestamp, path string) string {
@@ -165,7 +182,14 @@ func (c *Client) request(ctx context.Context, method, path string, query url.Val
 	if q := query.Encode(); q != "" {
 		u += "?" + q
 	}
-	req, err := http.NewRequestWithContext(ctx, method, u, bodyReader)
+	attempt, cancel := ctx, context.CancelFunc(func() {})
+	if method == http.MethodGet {
+		attempt, cancel = context.WithTimeout(ctx, readTimeout)
+	} else if _, ok := ctx.Deadline(); !ok {
+		attempt, cancel = context.WithTimeout(ctx, writeTimeout)
+	}
+	defer cancel()
+	req, err := http.NewRequestWithContext(attempt, method, u, bodyReader)
 	if err != nil {
 		return empty, &Error{Kind: "invalid_request"}
 	}
@@ -180,7 +204,7 @@ func (c *Client) request(ctx context.Context, method, path string, query url.Val
 		req.Header.Set("Content-Type", contentType)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "terraform-provider-iwinv/dev")
+	req.Header.Set("User-Agent", c.userAgent)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {

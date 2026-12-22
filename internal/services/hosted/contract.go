@@ -103,6 +103,47 @@ func Records(e client.Envelope) ([]Record, error) {
 	return result, nil
 }
 
+// selectRow returns the exact requested row. Every row must have a unique valid
+// ID. When the row is present, only that row is fully decoded: an unrelated
+// service in an unknown state must not block this one. Absence can remove state,
+// so it still requires every row in the list to satisfy the full contract.
+func selectRow[T any](e client.Envelope, id string, decode func(json.RawMessage) (*T, error)) (*T, error) {
+	rows, err := arrayResult(e)
+	if err != nil {
+		return nil, err
+	}
+	var found json.RawMessage
+	seen := map[string]bool{}
+	for _, raw := range rows {
+		var row struct {
+			ID json.RawMessage `json:"service_idx"`
+		}
+		if json.Unmarshal(raw, &row) != nil {
+			return nil, errors.New("hosted list must contain service objects")
+		}
+		rowID, err := serviceID(row.ID)
+		if err != nil {
+			return nil, err
+		}
+		if seen[rowID] {
+			return nil, errors.New("hosted list contains duplicate service identities")
+		}
+		seen[rowID] = true
+		if rowID == id {
+			found = raw
+		}
+	}
+	if found != nil {
+		return decode(found)
+	}
+	for _, raw := range rows {
+		if _, err := decode(raw); err != nil {
+			return nil, err
+		}
+	}
+	return nil, nil
+}
+
 // ValidateServiceID accepts exact positive int64 identities, without floats,
 // leading zeros or path/query characters. Import uses the same contract.
 func ValidateServiceID(id string) error {

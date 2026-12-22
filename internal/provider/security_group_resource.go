@@ -179,25 +179,9 @@ func groupMatches(g *network.Group, want *securityGroupModel) bool {
 // Only successful but incomplete reads are polled. API errors never become
 // absence or write retries. A nil want means waiting for acknowledged deletion.
 func (r *securityGroupResource) wait(ctx context.Context, id string, want *securityGroupModel) (*network.Group, error) {
-	for {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		g, err := r.network.Group(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		if (want == nil && g == nil) || (want != nil && groupMatches(g, want)) {
-			return g, nil
-		}
-		timer := time.NewTimer(r.pollInterval)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return nil, ctx.Err()
-		case <-timer.C:
-		}
-	}
+	return pollRead(ctx, r.pollInterval, func(ctx context.Context) (*network.Group, error) { return r.network.Group(ctx, id) }, func(g *network.Group) (bool, error) {
+		return (want == nil && g == nil) || (want != nil && groupMatches(g, want)), nil
+	})
 }
 
 func (r *securityGroupResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -221,14 +205,14 @@ func (r *securityGroupResource) Create(ctx context.Context, req resource.CreateR
 		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Unable to create iwinv security group", err.Error()+" No create retry was performed. A known ID is retained in state; reconcile unknown outcomes before another apply.")
+		resp.Diagnostics.AddError("Unable to create iwinv security group", err.Error()+unknownCreate)
 		return
 	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	if _, err = r.wait(opCtx, data.ID.ValueString(), &data); err != nil {
-		resp.Diagnostics.AddError("Security group creation not verified", err.Error()+" The returned ID remains in state. Inspect it before accepting Terraform's proposed replacement of a tainted resource.")
+		resp.Diagnostics.AddError("Security group creation not verified", err.Error()+taintRecovery)
 	}
 }
 
