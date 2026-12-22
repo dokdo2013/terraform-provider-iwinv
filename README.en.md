@@ -4,7 +4,18 @@ English · [한국어](README.md)
 
 An independent community provider project for Terraform users familiar with the AWS provider.
 
-**Status: preparing v0.1.0. It cannot be downloaded from the Terraform Registry yet.** To try it now, follow the [development guide](design/en/development.md).
+**The current version is v0.1.0, the first release.** Install it from the Terraform Registry as [`dokdo2013/iwinv`](https://registry.terraform.io/providers/dokdo2013/iwinv/latest).
+
+```hcl
+terraform {
+  required_providers {
+    iwinv = {
+      source  = "dokdo2013/iwinv"
+      version = "~> 0.1"
+    }
+  }
+}
+```
 
 - Manages: security groups, ingress/egress rules, webhosting, DBMS, content cache and NAS (seven resources)
 - Reads: zones, images, instance types, SSH keys, service products, billing summaries and more (eighteen data sources)
@@ -25,7 +36,7 @@ This project is not an official SMILESERV/iwinv product or support channel.
 
 | Document | Contents |
 | --- | --- |
-| [Provider getting started](docs/index.md) | Development installation, credentials, feature selection and troubleshooting |
+| [Provider getting started](docs/index.md) | Installation, credentials, feature selection and troubleshooting |
 | [User experience and architecture](design/en/architecture.md) | AWS mapping, schemas, state, authentication, errors |
 | [Hosting lifecycle design](design/en/webhosting-lifecycle.md) | Account reuse restriction, password/import/replacement policies; SHARE PHP 8.4 live-tested |
 | [Cache lifecycle decisions](design/en/cache-lifecycle.md) | Nested password input, referrer-set replacement, busy errors and cleanup; Terraform import/replacement/write-only verification |
@@ -62,8 +73,7 @@ This project is not an official SMILESERV/iwinv product or support channel.
 - [x] [NAS product catalog](docs/data-sources/shared_storage_products.md) with empty IDs, nullable versions, GB bounds and no-change plan
 - [x] [Current estimate](docs/data-sources/current_bill.md) and [bill list](docs/data-sources/bills.md) with exact money, sensitive plan/state and live reads
 - [ ] Remaining managed resources
-- [ ] Resource acceptance tests and signed releases
-- [ ] Publish to Terraform Registry
+- [ ] Acceptance tests for every resource
 
 These counts describe research scope, not implementation coverage. Service APIs, S3 compatibility,
 CLI subcommand options, and authenticated MCP tools still require discovery.

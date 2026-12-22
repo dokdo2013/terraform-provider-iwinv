@@ -2,7 +2,7 @@
 
 [한국어](../ko/development.md) · [Progress](contract-progress.md)
 
-There is no Registry release. The local binary implements eighteen zone/image/instance-type/SSH-key/hosting/DBMS/cache/NAS-catalog/billing/security-group/block-storage-type/webmail-catalog data sources
+To use a released version, follow [Getting started](../../docs/index.md). This page covers building and running from source. The local binary implements eighteen zone/image/instance-type/SSH-key/hosting/DBMS/cache/NAS-catalog/billing/security-group/block-storage-type/webmail-catalog data sources
 and seven [NAS](../../docs/resources/shared_storage.md), [cache](../../docs/resources/content_cache.md), [DBMS](../../docs/resources/db_instance.md), [webhosting](../../docs/resources/webhosting.md), [security-group](../../docs/resources/security_group.md) / [rule resources](../../docs/guides/security_group_rules.md). Proposed instance examples are not yet runnable.
 
 ## Build and verify
@@ -33,7 +33,7 @@ provider_installation {
 ```
 
 Point `TF_CLI_CONFIG_FILE` to that file. With development overrides, skip `terraform init` for this
-example: the provider is not published and Registry installation would fail.
+example: `init` installs the released version from the Registry, not your local binary.
 
 ```sh
 terraform -chdir=examples/data-sources/iwinv_availability_zones validate

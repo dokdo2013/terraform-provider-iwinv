@@ -2,7 +2,7 @@
 
 [English](../en/development.md) · [진행 현황](contract-progress.md)
 
-Registry 릴리스는 아직 없습니다. 로컬 바이너리는 존·이미지·상품·SSH 키·호스팅·DBMS·캐시·NAS 카탈로그·청구·보안 그룹·블록 스토리지 타입·웹메일 상품 Data Source 18개와
+출시된 버전을 쓰려면 [시작 가이드](../../docs/ko/index.md)를 따르세요. 이 문서는 소스에서 빌드해 실행하는 방법입니다. 로컬 바이너리는 존·이미지·상품·SSH 키·호스팅·DBMS·캐시·NAS 카탈로그·청구·보안 그룹·블록 스토리지 타입·웹메일 상품 Data Source 18개와
 [NAS](../../docs/ko/resources/shared_storage.md)·[캐시](../../docs/ko/resources/content_cache.md)·[DBMS](../../docs/ko/resources/db_instance.md)·[웹호스팅](../../docs/ko/resources/webhosting.md)·[보안 그룹](../../docs/ko/resources/security_group.md)·[규칙](../../docs/ko/guides/security_group_rules.md) 리소스 7개를 구현합니다. 설계 문서의 인스턴스 예제는 아직 적용할 수 없습니다.
 
 ## 빌드와 검증
@@ -33,7 +33,7 @@ provider_installation {
 ```
 
 `TF_CLI_CONFIG_FILE`에 이 파일 경로를 지정합니다. 개발 override를 사용하는 이 예제에서는
-`terraform init`을 생략합니다. Provider가 게시되지 않아 Registry 설치는 실패합니다.
+`terraform init`을 생략합니다. `init`은 로컬 바이너리가 아니라 Registry의 출시 버전을 설치합니다.
 
 ```sh
 terraform -chdir=examples/data-sources/iwinv_availability_zones validate
