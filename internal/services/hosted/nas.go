@@ -160,16 +160,11 @@ func (s *NASService) Read(ctx context.Context, id string) (*NAS, error) {
 	if err := ValidateServiceID(id); err != nil {
 		return nil, err
 	}
-	rows, err := s.List(ctx)
+	e, err := s.API.Get(ctx, "/v1/apinas", nil)
 	if err != nil {
 		return nil, err
 	}
-	for _, row := range rows {
-		if row.ID == id {
-			return &row, nil
-		}
-	}
-	return nil, nil
+	return selectRow(e, id, func(raw json.RawMessage) (*NAS, error) { return decodeNAS(raw, false) })
 }
 func (s *NASService) Create(ctx context.Context, in NASInput) (CreatedNAS, error) {
 	if in.ProductID == "" || !nasShareName.MatchString(in.ShareName) || utf8.RuneCountInString(in.Name) < 4 || utf8.RuneCountInString(in.Name) > 32 || in.DiskGB < 100 || in.DiskGB > 2000 {

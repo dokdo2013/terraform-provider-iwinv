@@ -295,33 +295,15 @@ func hostingMatches(ctx context.Context, g *hosted.Webhosting, want *webhostingM
 	return reflect.DeepEqual(custom, expected)
 }
 func (r *webhostingResource) wait(ctx context.Context, id string, want *webhostingModel) (*hosted.Webhosting, error) {
-	for {
-		if err := ctx.Err(); err != nil {
-			return nil, err
+	return pollRead(ctx, r.pollInterval, func(ctx context.Context) (*hosted.Webhosting, error) { return r.service.Read(ctx, id) }, func(row *hosted.Webhosting) (bool, error) {
+		if want == nil || row == nil {
+			return want == nil && row == nil, nil
 		}
-		row, err := r.service.Read(ctx, id)
-		if err != nil {
-			return nil, err
+		if row.Status != "active" && row.Status != "pending" && row.Status != "waiting" {
+			return false, errors.New("unverified or failed hosting status; inspect the service before another apply")
 		}
-		if want == nil && row == nil {
-			return nil, nil
-		}
-		if want != nil && row != nil {
-			if row.Status == "active" && hostingMatches(ctx, row, want) {
-				return row, nil
-			}
-			if row.Status != "active" && row.Status != "pending" && row.Status != "waiting" {
-				return nil, errors.New("unverified or failed hosting status; inspect the service before another apply")
-			}
-		}
-		timer := time.NewTimer(r.pollInterval)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return nil, ctx.Err()
-		case <-timer.C:
-		}
-	}
+		return row.Status == "active" && hostingMatches(ctx, row, want), nil
+	})
 }
 func (r *webhostingResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	if !r.configured(&resp.Diagnostics) {
@@ -354,7 +336,7 @@ func (r *webhostingResource) Create(ctx context.Context, req resource.CreateRequ
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Unable to create iwinv webhosting", err.Error()+" No create retry was performed. A known ID remains in state; reconcile an unknown outcome before applying again.")
+		resp.Diagnostics.AddError("Unable to create iwinv webhosting", err.Error()+unknownCreate)
 		return
 	}
 	if resp.Diagnostics.HasError() {
@@ -362,7 +344,7 @@ func (r *webhostingResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 	g, err := r.wait(opCtx, created.ID, &plan)
 	if err != nil {
-		resp.Diagnostics.AddError("Hosting creation not verified", err.Error()+" The identity is retained. Do not blindly replace a tainted account: the deleted account name cannot be immediately reused.")
+		resp.Diagnostics.AddError("Hosting creation not verified", err.Error()+taintRecovery+" A deleted account name cannot be reused for 24 hours.")
 		return
 	}
 	setHostingObserved(ctx, &plan, g, &resp.Diagnostics)
@@ -391,7 +373,7 @@ func (r *webhostingResource) Read(ctx context.Context, req resource.ReadRequest,
 	}
 	if g == nil {
 		if m.Status.IsNull() || m.Status.ValueString() != "active" {
-			resp.Diagnostics.AddError("Hosting identity is not yet verified", "The service is not in the successful list, but it has not previously been observed active. Its ID is retained to avoid losing a delayed or failed create. Reconcile it before replacement or import.")
+			resp.Diagnostics.AddError("Hosting identity is not yet verified", "The service is missing from a successful list but was never observed active."+missingIdentity)
 			return
 		}
 		resp.State.RemoveResource(ctx)
@@ -429,6 +411,10 @@ func (r *webhostingResource) Update(ctx context.Context, req resource.UpdateRequ
 	g, err := r.service.Read(opCtx, prior.ID.ValueString())
 	if err != nil || g == nil {
 		resp.Diagnostics.AddError("Hosting local update not verified", "The existing service could not be read. Prior state is retained; no remote update was attempted.")
+		return
+	}
+	if !hostingMatches(ctx, g, &plan) {
+		resp.Diagnostics.AddError("Hosting changed before update", "Refresh and plan again; the current service differs from the plan. No remote update was attempted.")
 		return
 	}
 	setHostingObserved(ctx, &plan, g, &resp.Diagnostics)

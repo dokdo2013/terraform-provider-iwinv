@@ -260,29 +260,15 @@ func (r *contentCacheResource) pause(ctx context.Context) error {
 	}
 }
 func (r *contentCacheResource) wait(ctx context.Context, id string, want *contentCacheModel) (*hosted.Cache, error) {
-	for {
-		if err := ctx.Err(); err != nil {
-			return nil, err
+	return pollRead(ctx, r.pollInterval, func(ctx context.Context) (*hosted.Cache, error) { return r.service.Read(ctx, id) }, func(row *hosted.Cache) (bool, error) {
+		if want == nil || row == nil {
+			return want == nil && row == nil, nil
 		}
-		row, err := r.service.Read(ctx, id)
-		if err != nil {
-			return nil, err
+		if row.Status != "active" && row.Status != "pending" && row.Status != "waiting" {
+			return false, errors.New("unverified or failed cache status; reconcile the service before another apply")
 		}
-		if want == nil && row == nil {
-			return nil, nil
-		}
-		if want != nil && row != nil {
-			if row.Status == "active" && cacheMatches(ctx, row, want) {
-				return row, nil
-			}
-			if row.Status != "active" && row.Status != "pending" && row.Status != "waiting" {
-				return nil, errors.New("unverified or failed cache status; reconcile the service before another apply")
-			}
-		}
-		if err = r.pause(ctx); err != nil {
-			return nil, err
-		}
-	}
+		return row.Status == "active" && cacheMatches(ctx, row, want), nil
+	})
 }
 func cacheBusy(err error, kind string) bool {
 	var e *client.Error
@@ -312,7 +298,7 @@ func (r *contentCacheResource) write(ctx context.Context, prior *hosted.Cache, i
 		if prior == nil {
 			return errors.New("busy operation cannot be reconciled without a verified parent; identity is retained")
 		}
-		current, readErr := r.service.Read(ctx, id)
+		current, readErr := pollRead(ctx, r.pollInterval, func(ctx context.Context) (*hosted.Cache, error) { return r.service.Read(ctx, id) }, func(*hosted.Cache) (bool, error) { return true, nil })
 		if readErr != nil {
 			return readErr
 		}
@@ -365,7 +351,7 @@ func (r *contentCacheResource) Create(ctx context.Context, req resource.CreateRe
 		resp.Diagnostics.Append(resp.State.Set(ctx, &pending)...)
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Unable to create iwinv content cache", err.Error()+" No create retry was performed. Preserve a returned ID and reconcile unknown outcomes before applying again.")
+		resp.Diagnostics.AddError("Unable to create iwinv content cache", err.Error()+unknownCreate)
 		return
 	}
 	if resp.Diagnostics.HasError() {
@@ -375,7 +361,7 @@ func (r *contentCacheResource) Create(ctx context.Context, req resource.CreateRe
 	initial.Referrers = types.SetValueMust(types.StringType, []attr.Value{})
 	row, err := r.wait(opCtx, created.ID, &initial)
 	if err != nil {
-		resp.Diagnostics.AddError("Cache creation not verified", err.Error()+" The identity is retained; inspect it before accepting a tainted replacement.")
+		resp.Diagnostics.AddError("Cache creation not verified", err.Error()+taintRecovery)
 		return
 	}
 	setCacheObserved(ctx, &initial, row, &resp.Diagnostics)
@@ -385,12 +371,12 @@ func (r *contentCacheResource) Create(ctx context.Context, req resource.CreateRe
 	}
 	if len(refs) > 0 {
 		if err = r.write(opCtx, row, created.ID, refs, false); err != nil {
-			resp.Diagnostics.AddError("Initial cache referrers not applied", err.Error()+" The verified parent identity and observed empty set remain in state. No accepted or uncertain write was replayed.")
+			resp.Diagnostics.AddError("Initial cache referrers not applied", err.Error()+" The observed empty set remains in state. No accepted or uncertain write was replayed."+taintRecovery)
 			return
 		}
 		row, err = r.wait(opCtx, created.ID, &plan)
 		if err != nil {
-			resp.Diagnostics.AddError("Initial cache referrers not verified", err.Error()+" The parent identity is retained; refresh to reconcile the result.")
+			resp.Diagnostics.AddError("Initial cache referrers not verified", err.Error()+taintRecovery)
 			return
 		}
 	}
@@ -420,7 +406,7 @@ func (r *contentCacheResource) Read(ctx context.Context, req resource.ReadReques
 	}
 	if row == nil {
 		if m.Status.IsNull() || m.Status.ValueString() != "active" {
-			resp.Diagnostics.AddError("Cache identity not yet verified", "A successful list omits this never-verified identity. Preserve the ID and reconcile delayed creation before replacement.")
+			resp.Diagnostics.AddError("Cache identity not yet verified", "The service is missing from a successful list but was never observed active."+missingIdentity)
 			return
 		}
 		resp.State.RemoveResource(ctx)

@@ -132,16 +132,11 @@ func (s *WebhostingService) Read(ctx context.Context, id string) (*Webhosting, e
 	if err := ValidateServiceID(id); err != nil {
 		return nil, err
 	}
-	rows, err := s.List(ctx)
+	e, err := s.API.Get(ctx, "/v1/webhosting", nil)
 	if err != nil {
 		return nil, err
 	}
-	for _, row := range rows {
-		if row.ID == id {
-			return &row, nil
-		}
-	}
-	return nil, nil
+	return selectRow(e, id, decodeWebhosting)
 }
 
 var hostingAccount = regexp.MustCompile(`^[A-Za-z]{6,12}$`)

@@ -210,25 +210,10 @@ func (r *securityGroupRuleResource) matches(rule *network.Rule, m *securityGroup
 	return err == nil && rule.ID == m.RuleID.ValueString() && rule.Bound == r.bound && strings.ToLower(rule.Protocol) == m.Protocol.ValueString() && from == m.FromPort.ValueInt64() && to == m.ToPort.ValueInt64() && rule.IP == m.CIDR.ValueString() && rule.Name == m.Name.ValueString() && ruleDescription(rule) == m.Description.ValueString()
 }
 func (r *securityGroupRuleResource) wait(ctx context.Context, group, id string, want *securityGroupRuleModel) error {
-	for {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		rule, err := r.network.Rule(ctx, group, id)
-		if err != nil {
-			return err
-		}
-		if (want == nil && rule == nil) || (want != nil && r.matches(rule, want)) {
-			return nil
-		}
-		timer := time.NewTimer(r.pollInterval)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return ctx.Err()
-		case <-timer.C:
-		}
-	}
+	_, err := pollRead(ctx, r.pollInterval, func(ctx context.Context) (*network.Rule, error) { return r.network.Rule(ctx, group, id) }, func(rule *network.Rule) (bool, error) {
+		return (want == nil && rule == nil) || (want != nil && r.matches(rule, want)), nil
+	})
+	return err
 }
 func (r *securityGroupRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	if !r.configured(&resp.Diagnostics) {
@@ -252,14 +237,14 @@ func (r *securityGroupRuleResource) Create(ctx context.Context, req resource.Cre
 		resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Unable to create iwinv security rule", err.Error()+" No create retry was performed. Reconcile unknown outcomes; a returned ID is retained in state.")
+		resp.Diagnostics.AddError("Unable to create iwinv security rule", err.Error()+unknownCreate)
 		return
 	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	if err = r.wait(op, m.GroupID.ValueString(), m.RuleID.ValueString(), &m); err != nil {
-		resp.Diagnostics.AddError("Security rule creation not verified", err.Error()+" The returned ID remains in state. Inspect Terraform's proposed replacement before another apply.")
+		resp.Diagnostics.AddError("Security rule creation not verified", err.Error()+taintRecovery)
 	}
 }
 func (r *securityGroupRuleResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -293,6 +278,12 @@ func (r *securityGroupRuleResource) Read(ctx context.Context, req resource.ReadR
 	direction := "ingress"
 	if rule.Bound == "OUT" {
 		direction = "egress"
+	}
+	// Only an import has no direction yet. Accepting the other resource type here
+	// would make the next plan delete and recreate the rule.
+	if m.Direction.IsNull() && direction != r.direction() {
+		resp.Diagnostics.AddError("Security rule direction mismatch", "The imported rule is "+direction+". Import it as iwinv_security_group_"+direction+"_rule instead. Nothing was changed.")
+		return
 	}
 	m.Direction = types.StringValue(direction)
 	m.Protocol = types.StringValue(strings.ToLower(rule.Protocol))
