@@ -644,8 +644,11 @@
       "method": "CI",
       "expected_en": "Supported OS/architecture binaries, checksums, signatures and clean Registry install pass",
       "expected_ko": "지원 OS/아키텍처 바이너리/체크섬/서명/새 Registry 설치를 검증한다",
-      "status": "in_progress",
+      "status": "passed",
       "evidence": [
+        ".github/workflows/release.yml",
+        "design/en/contract-progress.md",
+        "design/ko/contract-progress.md",
         "design/en/release-readiness.md",
         "design/ko/release-readiness.md"
       ]
