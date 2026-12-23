@@ -2,7 +2,7 @@
 
 [한국어](../ko/release-readiness.md) · [Index](../../README.en.md)
 
-v0.1.0 is prepared but not published. T077 covers unsigned package preparation; T078 adds disposable-key signing verification. T053 remains incomplete until production signing, publishing and clean Registry installation are verified. The provider exposes eighteen data sources and seven resources; the feature ledger defines their limited live-tested scope.
+v0.1.0 was published on 2026-12-23. T077 covers unsigned package preparation; T078 adds disposable-key signing verification. T053 passed with the v0.1.0 production signature and a clean Registry installation. The provider exposes eighteen data sources and seven resources; the feature ledger defines their limited live-tested scope.
 
 ## Release procedure
 
@@ -13,7 +13,7 @@ Published versions are immutable. Terraform verifies every release with the key 
 3. `.github/workflows/release.yml` checks the tag, builds the seven targets, signs the checksums and creates a **draft** release. Nothing is public yet.
 4. Check the draft: seven ZIPs, `_SHA256SUMS`, `_SHA256SUMS.sig` and `_manifest.json`. Verify the signature against the public key `release/signing-key.asc`. If anything is wrong, delete the draft and fix it before publishing.
 5. Publish the draft. The repository's immutable-release and tag rules then prevent changing its assets or tag.
-6. First release only: sign in to [registry.terraform.io](https://registry.terraform.io) with GitHub as `dokdo2013`, add `release/signing-key.asc` under **User Settings → Signing Keys**, then choose **Publish → Provider** and select this repository. This creates a webhook for later releases.
+6. First release only: sign in to [registry.terraform.io](https://registry.terraform.io) with GitHub as `dokdo2013`, add `release/signing-key.asc` under **User Settings → Signing Keys**, then choose **Publish → Provider** and select this repository. This creates a webhook, so later releases appear without this step. As of December 2026 the sign-in page offers HCP Terraform first; GitHub sign-in still works at `/sign-in/legacy` but is marked for removal.
 7. In an empty directory without development overrides, run `terraform init` with `version = "0.1.0"` and check that it reports the signing key. Then update the README status and T053.
 
 The signing key lives in the private vault and in the `release` environment secret `GPG_PRIVATE_KEY`. That environment only accepts `v*` tags. Pull requests and `main` workflows cannot read it. If the key is lost, add a new key in the Registry; do not delete the old public key while releases signed by it are in use.
@@ -86,11 +86,9 @@ This tests supported behavior on separate CLI versions. It does not establish an
 ## Remaining release gates
 
 - Resolve or explicitly scope outstanding capability contracts and the cleanup failure T056. The work-created webmail service was later confirmed deleted by console history and an empty list. Cleanup of the unconsented MCP client registration is still unverified; one cleaned webmail fixture does not pass overall T056.
-- Overview and capability pages now exist in both languages. Official format checks and all 56 body previews passed; the [scoped narrative review](guide-review.md) covers the current 28 page pairs. Published Registry navigation/version-link checks (T052) remain open. See the documentation policy for the exact preview snapshot and limits.
-- A project-specific RSA-4096 signing key exists in the vault and the `release` environment. Its public key still has to be registered in the `dokdo2013` Registry namespace.
-- `release.yml` runs only from tags and stops at a draft release. Checksum signing has been exercised with a disposable key. Signing with the production key on GitHub and uploading a draft remain **unverified** until the first tag.
-- Select an immutable semantic version, verify its release manifest/archives/checksums and detached binary GPG signature, then publish and verify a fresh Registry install. Never replace an existing published version. Check minimum Terraform requirements as well as plugin protocol metadata; protocol 6 alone does not encode the minimum CLI version.
-- Test supported upgrade paths when a prior version exists (T054); there is currently no released state version to claim migration acceptance against. Complete workflow privilege/fork review (T055).
+- Overview and capability pages now exist in both languages. Official format checks and all 56 body previews passed; the [scoped narrative review](guide-review.md) covers the current 28 page pairs. All 28 published v0.1.0 pages rendered, and none of their 281 Registry links was broken. Links to this repository still point to `main`, not to the release tag, so T052 stays open. See the documentation policy for the exact preview snapshot and limits.
+- Before GitHub sign-in is removed from the Registry, move the `dokdo2013` namespace to an HCP Terraform organization so signing keys can still be managed.
+- Test supported upgrade paths when a prior version exists (T054); v0.1.0 is the first released state version, so this starts with the next release. Complete workflow privilege/fork review (T055).
 
 T077 evidence: `.goreleaser.yml`, `terraform-registry-manifest.json`, `scripts/check_snapshot.py`, `scripts/test_check_snapshot.py`, `.github/workflows/package.yml`, and the [execution record](contract-progress.md).
 

@@ -2,7 +2,7 @@
 
 [English](../en/release-readiness.md) · [목차](../../README.md)
 
-v0.1.0을 준비했지만 아직 게시하지 않았습니다. T077은 서명 없는 패키지 준비, T078은 일회용 키의 서명을 검증합니다. 운영 키 서명·게시·새 환경의 Registry 설치가 검증되기 전까지 T053은 미완료입니다. Provider는 Data Source 18개·리소스 7개를 제공하며 실환경 검증의 한정된 범위는 기능 대장을 따릅니다.
+v0.1.0을 2026-12-23에 게시했습니다. T077은 서명 없는 패키지 준비, T078은 일회용 키의 서명을 검증합니다. v0.1.0의 운영 키 서명과 새 환경의 Registry 설치를 확인해 T053을 합격 처리했습니다. Provider는 Data Source 18개·리소스 7개를 제공하며 실환경 검증의 한정된 범위는 기능 대장을 따릅니다.
 
 ## 릴리스 절차
 
@@ -13,7 +13,7 @@ v0.1.0을 준비했지만 아직 게시하지 않았습니다. T077은 서명 �
 3. `.github/workflows/release.yml`이 태그를 검사하고 7개 대상을 빌드한 뒤 체크섬에 서명해 **초안(draft)** 릴리스를 만듭니다. 이때까지는 공개되지 않습니다.
 4. 초안에 ZIP 7개, `_SHA256SUMS`, `_SHA256SUMS.sig`, `_manifest.json`이 있는지 확인하고 공개키 `release/signing-key.asc`로 서명을 검증합니다. 잘못됐으면 게시하지 말고 초안을 삭제한 뒤 고칩니다.
 5. 초안을 게시합니다. 이후에는 저장소의 변경 불가 릴리스·태그 규칙이 파일과 태그 변경을 막습니다.
-6. 첫 릴리스에만: [registry.terraform.io](https://registry.terraform.io)에 `dokdo2013` GitHub 계정으로 로그인해 **User Settings → Signing Keys**에 `release/signing-key.asc`를 등록하고, **Publish → Provider**에서 이 저장소를 선택합니다. 이후 릴리스를 알리는 webhook이 생깁니다.
+6. 첫 릴리스에만: [registry.terraform.io](https://registry.terraform.io)에 `dokdo2013` GitHub 계정으로 로그인해 **User Settings → Signing Keys**에 `release/signing-key.asc`를 등록하고, **Publish → Provider**에서 이 저장소를 선택합니다. webhook이 생기므로 이후 릴리스는 이 단계 없이 반영됩니다. 2026년 12월 현재 로그인 화면은 HCP Terraform을 먼저 안내합니다. GitHub 로그인은 `/sign-in/legacy`에서 아직 되지만 없어질 예정이라고 표시됩니다.
 7. 개발 override가 없는 빈 폴더에서 `version = "0.1.0"`으로 `terraform init`을 실행해 서명키가 표시되는지 확인합니다. 그다음 README 상태와 T053을 갱신합니다.
 
 서명키는 비공개 금고와 `release` environment의 secret `GPG_PRIVATE_KEY`에만 있습니다. 이 environment는 `v*` 태그만 받으며 PR과 `main` workflow는 읽을 수 없습니다. 키를 잃으면 Registry에 새 키를 추가하되, 이전 키로 서명한 릴리스를 쓰는 동안에는 이전 공개키를 지우지 않습니다.
@@ -86,11 +86,9 @@ zizmor는 해시를 고정한 요구사항 파일로 설치한 1.30.1을 사용�
 ## 남은 출시 조건
 
 - 미해결 기능 계약과 정리 실패 T056을 해결하거나 정확한 출시 범위에 반영합니다. 작업에서 만든 웹메일 서비스는 이후 콘솔 삭제 이력과 빈 목록으로 정리를 확인했습니다. 동의하지 않은 MCP 클라이언트 등록은 여전히 정리 미확인이며, 웹메일 한 건으로 전체 T056을 합격 처리하지 않습니다.
-- Provider 소개와 등록된 기능별 문서는 한·영으로 마련했습니다. 공식 형식 검사와 본문 56개 미리보기를 통과했으며 현재 페이지 28쌍의 [설명 검토 범위](guide-review.md)를 기록했습니다. 게시된 Registry 메뉴와 버전별 링크 검증(T052)은 남았습니다. 정확한 미리보기 시점·범위는 문서 정책을 따릅니다.
-- 프로젝트 전용 RSA-4096 서명키를 만들어 금고와 `release` environment에 보관했습니다. 공개키를 `dokdo2013` Registry namespace에 등록하는 일이 남았습니다.
-- `release.yml`은 태그에서만 실행되며 초안 릴리스까지만 만듭니다. 체크섬 서명은 일회용 키로 실행했습니다. GitHub에서 운영 키로 서명하고 초안을 올리는 과정은 첫 태그 전까지 **검증하지 않았습니다**.
-- 변경할 수 없는 semantic version을 정하고 manifest·ZIP·체크섬·바이너리 형식의 분리 GPG 서명을 검증한 뒤 게시 및 새 환경의 Registry 설치를 확인합니다. 이미 게시한 버전을 덮어쓰지 않습니다. 프로토콜 6만으로 CLI 최소 버전이 표현되지 않으므로 최소 Terraform 버전도 별도로 확인합니다.
-- 이전 릴리스가 생기면 지원 업그레이드 경로를 검증합니다(T054). 현재 출시된 이전 state 버전이 없으므로 migration 합격을 주장하지 않습니다. workflow 권한·외부 PR 검토(T055)도 완료해야 합니다.
+- Provider 소개와 등록된 기능별 문서는 한·영으로 마련했습니다. 공식 형식 검사와 본문 56개 미리보기를 통과했으며 현재 페이지 28쌍의 [설명 검토 범위](guide-review.md)를 기록했습니다. 게시된 v0.1.0의 28쪽이 모두 열렸고 Registry 내부 링크 281개 중 깨진 것은 없었습니다. 저장소로 가는 링크는 릴리스 태그가 아니라 `main`을 가리키므로 T052는 남겨 둡니다. 정확한 미리보기 시점·범위는 문서 정책을 따릅니다.
+- Registry의 GitHub 로그인이 없어지기 전에 `dokdo2013` namespace를 HCP Terraform 조직으로 옮겨 서명키를 계속 관리할 수 있게 합니다.
+- 이전 릴리스가 생기면 지원 업그레이드 경로를 검증합니다(T054). v0.1.0이 첫 state 버전이므로 다음 릴리스부터 확인합니다. workflow 권한·외부 PR 검토(T055)도 완료해야 합니다.
 
 T077 근거: `.goreleaser.yml`, `terraform-registry-manifest.json`, `scripts/check_snapshot.py`, `scripts/test_check_snapshot.py`, `.github/workflows/package.yml` 및 [실행 기록](contract-progress.md).
 

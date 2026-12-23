@@ -788,3 +788,11 @@ A pre-release review reproduced three defects with real Terraform 1.14.2 and syn
 - Importing an egress rule as an ingress rule (or the reverse) was accepted. It now stops with an error.
 
 The review also removed the 30-second limit from write requests, limited full decoding to the requested row when it is present, and raised dependencies and Go until `govulncheck` reported no reachable vulnerability (31 before). These checks are synthetic. The changed code has not been run against the live iwinv API.
+
+## v0.1.0 release (2026-12-23)
+
+- Tag `v0.1.0` at `f18d165ba009fd5bc0218ed1e8f1788506a91dce`. The [release run](https://github.com/dokdo2013/terraform-provider-iwinv/actions/runs/51204545619) built, signed and uploaded a draft on its first attempt.
+- Before publication, all eight checksums matched and the signature was made by `15E2B79926A054C38717EC7796A462D0D6DF14D7`. The Linux amd64 binary printed `0.1.0`. GitHub reports the published release as immutable.
+- After publication, Terraform 1.16.3 on macOS arm64 installed 0.1.0 from the Registry in an empty directory and reported key `96A462D0D6DF14D7`. `validate` passed and the schema listed seven resources and eighteen data sources.
+
+This verifies packaging, signing and installation (T053). It is not native execution on all seven targets, and no request was sent to the iwinv API.
